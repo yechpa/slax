@@ -129,12 +129,12 @@ load-smoke: env deps ## The load test in small (5 clients, 10 s) -> build/load/l
 	e2e/load/run.sh smoke
 
 # Helm chart checks (deploy/helm/slax), all in pinned containers: helm lint, the dev and prod
-# renders validated against the Kubernetes 1.36 schemas (kubeconform; cert-manager and Traefik
-# resources against the CRDs catalog), then the chart's own rules (deploy/helm/check-chart.sh).
+# renders validated against the Kubernetes 1.36 schemas (kubeconform; custom
+# resources, if any, against the CRDs catalog), then the chart's own rules (deploy/helm/check-chart.sh).
 HELM_IMAGE := alpine/helm:3.22.1@sha256:8191701ad1f82ee3695c87211fcbfe6d7b1bb7df92ac1c8de9ccdb0995a6a2c1
 KUBECONFORM_IMAGE := ghcr.io/yannh/kubeconform:v0.8.0@sha256:faffaf43f95aa6425306e1ab8d6fcad72acb9049158f38e574c085ea1ec0f64e
 YQ_IMAGE := mikefarah/yq:4.54.1@sha256:4b3d9475d65571d28cbb19544d3820ec2945e4c8b2f18279394282b8dc3a592e
-# datreeio/CRDs-catalog pinned to a commit (schemas of the cert-manager and Traefik resources).
+# datreeio/CRDs-catalog pinned to a commit (schemas of custom resources, e.g. Traefik's with ingress.enabled).
 CRDS_CATALOG_COMMIT := 3eb90d47aba8d61919d4419dd38301536e32a94b
 CHART := deploy/helm/slax
 CHART_OUT := build/chart
@@ -176,7 +176,7 @@ chart-lint: ## Lint, render and validate the Helm chart (dev and prod values)
 	! $(HELM) template slax $(CHART) -f $(CHART)/values-dev.yaml --set image.tag=x --set monitor.budgetSeconds=45 > /dev/null 2>&1 || { echo 'rendered a monitor budget past its deadline'; exit 1; }; \
 	! $(HELM) template slax $(CHART) -f $(CHART)/values-dev.yaml --set image.tag=x --set monitor.timeoutSeconds=30 > /dev/null 2>&1 || { echo 'rendered monitor checks longer than its budget'; exit 1; }; \
 	echo '==> kubeconform'; \
-	$(KUBECONFORM) $(CHART_OUT)/dev.yaml $(CHART_OUT)/prod.yaml deploy/dev/deployer-rbac.yaml deploy/dev/cluster-issuer.example.yaml; \
+	$(KUBECONFORM) $(CHART_OUT)/dev.yaml $(CHART_OUT)/prod.yaml deploy/dev/deployer-rbac.yaml; \
 	echo '==> chart rules'; \
 	$(CHART_RUN) --entrypoint sh $(YQ_IMAGE) deploy/helm/check-chart.sh $(CHART_OUT)/dev.yaml $(CHART_OUT)/prod.yaml
 
