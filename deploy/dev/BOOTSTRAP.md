@@ -35,7 +35,7 @@ Contents:
 13. [Backups (dev)](#13-backups-dev)
 14. [Rotating secrets](#14-rotating-secrets)
 15. [Troubleshooting](#15-troubleshooting)
-16. [Nightly updates and health report](#16-nightly-updates-and-health-report)
+16. [Weekly updates, reboot and health report](#16-weekly-updates-reboot-and-health-report)
 
 What the chart deploys (namespace `slax`): the web pod (nginx `slax-web` + PHP-FPM
 `slax-app`), Reverb, one queue worker, one scheduler, the upload scanner, PostgreSQL 16,
@@ -650,21 +650,30 @@ kubectl -n slax exec -it deploy/slax-app -c php -- php artisan tinker
 kubectl -n slax port-forward slax-minio-0 9001:9001   # MinIO console on http://localhost:9001
 ```
 
-## 16. Nightly updates and health report
+## 16. Weekly updates, reboot and health report
 
-Every night at 03:30 `slax-dev` installs the Ubuntu updates and sends one Telegram message
-(`[Dev] Server care done, everything works.`, or the list of what failed). It checks k3s,
-NetBird and the LAN guard, the node, the Slax pods, `https://dev.slax.yechpa.com/healthz`
-(200), the certificate (at least 14 days left) and the disks (`/` and `/mnt/ssd`, alert at
-80 %). It never reboots by itself: if an update needs one, the message says `reboot needed`;
-reboot when you are at the machine, then check that k3s, `slax-lan-guard` and `/mnt/ssd`
-came back (step 4.1 and the troubleshooting table). Runs as root; from the clone of the
-repository:
+Every **Saturday at 04:00** (Israel time), when nobody uses the server, `slax-dev-care.timer`
+installs the Ubuntu updates and **reboots the server, every week, needed or not**: each week
+proves that everything comes back by itself. About five minutes after the boot,
+`slax-dev-care-after-reboot.service` checks and sends one Telegram message
+(`[Dev] Server care done, everything works.`, or the list of what failed, with what was
+installed).
+
+The checks:
+- the units in `CARE_UNITS` (default k3s, NetBird, the LAN guard, Caddy);
+- the node and the Slax pods;
+- `https://dev.slax.yechpa.com/healthz` (200) and the certificate (at least 14 days left);
+- the `CARE_URLS` that must answer 200: the server's other services, on a shared server;
+- the disks (`/` and `/mnt/ssd`, alert at 80 %).
+
+A missed Saturday (server off) is skipped, never caught up on a weekday. Runs as root; from the
+clone of the repository:
 
 ```sh
 sudo install -D -m 0644 deploy/backup/lib.sh /usr/local/lib/slax-dev-care/lib.sh
 sudo install -m 0755 deploy/dev/slax-dev-care.sh /usr/local/sbin/slax-dev-care
-sudo install -m 0644 deploy/dev/slax-dev-care.service deploy/dev/slax-dev-care.timer /etc/systemd/system/
+sudo install -m 0644 deploy/dev/slax-dev-care.service deploy/dev/slax-dev-care.timer \
+  deploy/dev/slax-dev-care-after-reboot.service /etc/systemd/system/
 ```
 
 The Telegram keys go in a file only root can read. Type them at the hidden prompts (never in
@@ -676,6 +685,14 @@ printf "TELEGRAM_BOT_TOKEN=%s\nTELEGRAM_CHAT_ID=%s\n" "$t" "$c" > /etc/slax-dev-
 sudo chmod 0600 /etc/slax-dev-care.env
 sudo systemctl daemon-reload
 sudo systemctl enable --now slax-dev-care.timer
+sudo systemctl enable slax-dev-care-after-reboot.service   # runs only after a care reboot
+```
+
+On a shared server, add its other services to the same file, e.g.:
+
+```sh
+CARE_UNITS="k3s netbird slax-lan-guard caddy docker smbd"
+CARE_URLS="dashboard=https://10.0.0.233/health"
 ```
 
 Try it once without installing anything, and read the message on Telegram:
@@ -685,6 +702,8 @@ sudo sh -c 'set -a; . /etc/slax-dev-care.env; slax-dev-care --check'
 systemctl list-timers slax-dev-care.timer
 ```
 
-(`sudo systemctl start slax-dev-care` runs the full thing, updates included, once, and shows
-`failed` if a check failed; `journalctl -u slax-dev-care` has the log, without the token.)
+(**`sudo systemctl start slax-dev-care` runs the weekly job now: updates, then a reboot**, and
+the report about five minutes after the boot. `sudo slax-dev-care` alone installs the updates
+and reports, without rebooting. `journalctl -u slax-dev-care -u slax-dev-care-after-reboot`
+has the log, without the token.)
 Without `/etc/slax-dev-care.env` the report is only printed in the journal.

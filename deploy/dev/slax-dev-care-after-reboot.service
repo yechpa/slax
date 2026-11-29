@@ -1,0 +1,19 @@
+# After the weekly reboot (slax-dev-care --reboot left its state file): wait for everything to
+# settle, then check and send the Telegram report. Does nothing at an ordinary boot.
+# The Telegram keys and the checks' settings are in /etc/slax-dev-care.env (root, mode 0600).
+[Unit]
+Description=Report the dev server's health after its weekly reboot
+ConditionPathExists=/var/lib/slax-dev-care/after-reboot
+Wants=network-online.target
+After=network-online.target k3s.service caddy.service netbird.service docker.service
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/slax-dev-care.env
+# Pods, certificates and NetBird take a few minutes to be back after a boot.
+ExecStartPre=/bin/sleep 300
+ExecStart=/usr/local/sbin/slax-dev-care --after-reboot
+TimeoutStartSec=20min
+
+[Install]
+WantedBy=multi-user.target

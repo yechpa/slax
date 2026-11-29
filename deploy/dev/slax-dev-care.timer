@@ -1,12 +1,14 @@
-# Every night at 03:30 (server time). Persistent: a night the server was off, the run happens
-# at the next start. The random delay keeps it away from the exact minute of other jobs.
+# Once a week, Saturday at 04:00 Israel time, when nobody uses the server: updates, then a
+# reboot (slax-dev-care --reboot); slax-dev-care-after-reboot.service sends the report once
+# everything is back. Not Persistent: a missed Saturday is skipped, never caught up on a weekday
+# (a reboot in the middle of the week would cut the server's other users).
 [Unit]
-Description=Nightly care of slax-dev
+Description=Weekly care of the dev server (updates and reboot)
 
 [Timer]
-OnCalendar=*-*-* 03:30:00
-RandomizedDelaySec=10min
-Persistent=true
+OnCalendar=Sat *-*-* 04:00:00 Asia/Jerusalem
+RandomizedDelaySec=5min
+Persistent=false
 
 [Install]
 WantedBy=timers.target
