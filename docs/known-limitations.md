@@ -329,8 +329,7 @@ receives the channel's events until it disconnects.
   it reads REMOTE_ADDR). In the clusters, nginx (slax-web) takes the client address from `X-Forwarded-For` sent by
   the trusted proxies of `config.trustedProxies` (the k3s pod network). Production: Caddy on the host replaces any
   client `X-Forwarded-For` with the TCP peer and only the node reaches the web pod, so the address is the visitor's
-  (`make proxy-test`). Dev: with k3s's ServiceLB in front of Traefik, the address Traefik sees may already be
-  rewritten to a node address (dev is NetBird-only, so this only lumps the developers together).
+  (`make proxy-test`). Dev has the same front door (Caddy on the host), so the same holds there.
 - **Sessions from before the session index.** A ban destroys the sessions indexed per user at sign-in. A session
   opened before that index existed is not destroyed, but it is useless: `EnsureNotBanned` refuses every request of a
   banned user and logs that session out on its next request.
@@ -423,14 +422,12 @@ receives the channel's events until it disconnects.
   PostgreSQL and Redis restart only when their own settings change, not on an app deployment.
 - **A deployment does not wait for the CI tests.** Deploy dev follows the Images workflow on `main`; the tests ran
   on the pull request before the merge (require them with branch protection).
-- **On slax-dev, NetBird's own firewall is off** (`--disable-firewall`): it drops traffic that ServiceLB redirects to
-  Traefik, because k3s's kube-router rewrites the packet mark NetBird checks. The LAN guard filters `wt0` instead
-  (only TCP 443/6443 and ICMP), the same ports for every peer: the per-group detail of the NetBird policies is not
-  enforced on that node, only which peers can reach it at all. A port opened to `slax-dev` in a NetBird policy
-  also needs `OVERLAY_TCP_PORTS` in `/etc/default/slax-lan-guard`. Production is not affected (nothing forwarded from `wt0`).
-- **Dev is NetBird-only by a host firewall rule, not by k3s.** k3s's ServiceLB and API server listen on every node
-  address; the mandatory LAN guard (`deploy/dev/slax-lan-guard.sh`, BOOTSTRAP.md step 4.1, required by k3s) drops
-  80/443/6443 on the interfaces listed in `/etc/default/slax-lan-guard`. A new physical interface (USB adapter,
+- **Dev shares its server.** The development cluster runs on the owner's home server beside other services (file
+  shares, a dashboard). Slax keeps to the NetBird address: Caddy listens there only, so a Caddy problem cannot take
+  the other services' LAN ports, nor the reverse.
+- **Dev's Kubernetes API is kept off the LAN by a host firewall rule, not by k3s.** The API server listens on every
+  node address; the mandatory LAN guard (`deploy/dev/slax-lan-guard.sh`, BOOTSTRAP.md step 4.1, required by k3s)
+  drops 6443 on the interfaces listed in `/etc/default/slax-lan-guard`. A new physical interface (USB adapter,
   Wi-Fi switched on) is exposed to its LAN until it is added there (`systemctl reload slax-lan-guard`). Because
   k3s requires the guard, stopping or restarting the guard stops k3s. Nothing is forwarded from the Internet.
 - **Image check names changed** (`build app (amd64)`, `push …`, `manifest …`, `tag …`): branch protection's
@@ -438,7 +435,7 @@ receives the channel's events until it disconnects.
 - **Turnstile is allowed by the CSP on every page.** The SPA is one document, so `challenges.cloudflare.com` is in
   `script-src` and `frame-src` everywhere, not only on the sign-in screen.
 - **Dev file downloads** come from MinIO on `files.dev.slax.yechpa.com`, with `nosniff` and a sandboxing CSP added
-  by a Traefik middleware. **Production's** come from presigned URLs on the bucket's own S3 host
+  by Caddy on the host (`deploy/dev/files.caddy`). **Production's** come from presigned URLs on the bucket's own S3 host
   (`https://slax-files-<suffix>.s3.eu-central-1.amazonaws.com`, a cross-site origin): S3 cannot add `nosniff` or a
   sandboxing CSP, so the protection is the forced `response-content-type` (the scanner's allowlist) and
   `attachment` for everything but images and PDFs. PDFs open inline on that isolated origin.

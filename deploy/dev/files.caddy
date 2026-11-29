@@ -1,0 +1,33 @@
+# Development files host: MinIO's S3 API, for presigned downloads, on a name of its own
+# (never the app's origin). Imported by deploy/aws/Caddyfile from
+# /etc/caddy/sites.d/files.caddy (deploy/dev/BOOTSTRAP.md, step 5), so it shares that file's
+# snippets and environment: SLAX_BIND, SLAX_TLS, and
+#   SLAX_FILES_ADDRESS   files.dev.slax.yechpa.com (values-dev.yaml minio.ingress.host)
+#   SLAX_FILES_UPSTREAM  10.43.0.81:9000 (values-dev.yaml minio.service.clusterIP)
+#
+# Every response gets nosniff and a sandboxing CSP, so an uploaded file can never run as a
+# page. Production has no such host: files come from presigned URLs on the S3 bucket's own
+# host (docs/known-limitations.md).
+{$SLAX_FILES_ADDRESS:files.dev.slax.yechpa.com} {
+	import bind-{$SLAX_BIND:any}
+	import tls-{$SLAX_TLS:acme}
+
+	# Uploads go through the app, never straight to MinIO: only presigned GETs come here.
+	request_body {
+		max_size 1MB
+	}
+
+	header {
+		X-Content-Type-Options nosniff
+		Content-Security-Policy "default-src 'none'; sandbox"
+		Referrer-Policy no-referrer
+		-Server
+		defer
+	}
+
+	reverse_proxy {$SLAX_FILES_UPSTREAM:10.43.0.81:9000} {
+		transport http {
+			dial_timeout 5s
+		}
+	}
+}

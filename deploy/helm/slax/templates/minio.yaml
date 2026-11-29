@@ -3,7 +3,7 @@
 {{- $name := include "slax.name" (dict "ctx" . "component" $component) -}}
 # Development only: S3-compatible storage in the cluster (production uses real S3).
 # Root credentials are the app's S3 keys from the Secret. Browsers reach it on its own host
-# (files ingress); the console (port 9001) is not exposed: kubectl port-forward.
+# (files ingress, or the front proxy on the host through service.clusterIP); the console (port 9001) is not exposed: kubectl port-forward.
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
@@ -97,6 +97,10 @@ metadata:
     {{- include "slax.componentLabels" (dict "ctx" . "component" $component) | nindent 4 }}
 spec:
   type: ClusterIP
+  {{- with .Values.minio.service.clusterIP }}
+  # Fixed: the front proxy on the host (dev's Caddy, deploy/dev/files.caddy) proxies here.
+  clusterIP: {{ . }}
+  {{- end }}
   selector:
     {{- include "slax.selectorLabels" (dict "ctx" . "component" $component) | nindent 4 }}
   ports:

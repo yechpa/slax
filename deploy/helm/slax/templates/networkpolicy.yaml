@@ -176,7 +176,7 @@ spec:
 {{- if .Values.minio.enabled }}
 ---
 # MinIO (development): the Laravel processes, the bucket setup Job, and browsers through the
-# ingress controller (presigned downloads).
+# {{ if .Values.ingress.enabled }}ingress controller{{ else }}front proxy on the host (its node, always admitted){{ end }} (presigned downloads).
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -197,12 +197,14 @@ spec:
         - podSelector:
             matchLabels:
               {{- include "slax.selectorLabels" (dict "ctx" . "component" "minio-setup") | nindent 14 }}
+        {{- if .Values.ingress.enabled }}
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: {{ $ic.namespace }}
           podSelector:
             matchLabels:
               {{- toYaml $ic.podLabels | nindent 14 }}
+        {{- end }}
       ports:
         - port: 9000
           protocol: TCP

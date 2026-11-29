@@ -187,13 +187,22 @@ expect "prod (onboarding): no nightly demo reset" "$(yq ea -N 'select(.kind == "
 expect "dev: MinIO is deployed" "$(yq ea -N 'select(.kind == "StatefulSet" and .metadata.name == "slax-minio") | .metadata.name' "$dev")" "slax-minio"
 empty "prod: no MinIO anywhere (real S3)" "$(grep -i minio "$prod" || true)"
 
-echo "== dev: Traefik in front"
-expect "dev: the app's ingress sends / to the web pod only" \
-    "$(yq ea -N 'select(.kind == "Ingress" and .metadata.name == "slax") | [.spec.rules[].http.paths[] | .path + ">" + .backend.service.name] | join(",")' "$dev")" \
-    "/>slax-app"
-expect "dev: the web pod admits the ingress controller and the uptime monitor only" \
-    "$(yq ea -N 'select(.kind == "NetworkPolicy" and .metadata.name == "slax-app") | [.spec.ingress[].from[].podSelector.matchLabels | (.["app.kubernetes.io/component"] // .["app.kubernetes.io/name"])] | join(",")' "$dev")" \
-    "traefik,monitor"
+echo "== dev: Caddy on the host in front, as in production (deploy/aws/Caddyfile, deploy/dev/files.caddy)"
+empty "dev: no Ingress nor Traefik Middleware (no ingress controller)" "$(yq ea -N 'select(.kind == "Ingress" or .kind == "Middleware") | .metadata.name' "$dev")"
+expect "dev: the web Service has the same fixed address as production" \
+    "$(yq ea -N 'select(.kind == "Service" and .metadata.name == "slax-app") | .spec.type + " " + .spec.clusterIP + ":" + (.spec.ports[0].port | tostring)' "$dev")" \
+    "ClusterIP 10.43.0.80:80"
+expect "dev: MinIO's Service has the fixed address the files site proxies to" \
+    "$(yq ea -N 'select(.kind == "Service" and .metadata.name == "slax-minio") | .spec.type + " " + .spec.clusterIP + ":" + (.spec.ports[0].port | tostring)' "$dev")" \
+    "ClusterIP 10.43.0.81:9000"
+files_upstream="$(grep -Eo 'SLAX_FILES_UPSTREAM:[0-9.]+:[0-9]+' deploy/dev/files.caddy 2>/dev/null | head -1)"
+expect "dev: the files site's default upstream is that address" "$files_upstream" "SLAX_FILES_UPSTREAM:10.43.0.81:9000"
+expect "dev: no pod may connect to the web pod but the uptime monitor (otherwise only the node: Caddy, probes)" \
+    "$(yq e -N 'select(.kind == "NetworkPolicy" and .metadata.name == "slax-app") | (.spec.policyTypes | join(",")) + "/" + ([.spec.ingress[].from[] | (.podSelector.matchLabels["app.kubernetes.io/component"] // "other") + "+namespaces:" + ((.namespaceSelector != null) | tostring)] | join(","))' "$dev")" \
+    "Ingress/monitor+namespaces:false"
+expect "dev: MinIO admits the Laravel processes and the bucket setup only (and its node: Caddy)" \
+    "$(yq ea -N 'select(.kind == "NetworkPolicy" and .metadata.name == "slax-minio") | [.spec.ingress[].from[] | (.namespaceSelector != null | tostring)] | join(",")' "$dev")" \
+    "false,false"
 expect "dev: MinIO's static keys are given to the Laravel pods" \
     "$(yq ea -N 'select(.kind == "Deployment" and .metadata.name == "slax-queue") | [.spec.template.spec.containers[0].env[].name | select(test("^AWS_"))] | join(",")' "$dev")" \
     "AWS_ACCESS_KEY_ID,AWS_SECRET_ACCESS_KEY"

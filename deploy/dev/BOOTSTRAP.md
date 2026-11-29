@@ -24,8 +24,8 @@ Contents:
 2. [k3s on the second disk](#2-k3s-on-the-second-disk)
 3. [NetBird](#3-netbird)
 4. [DNS and what is exposed](#4-dns-and-what-is-exposed)
-5. [Helm and cert-manager](#5-helm-and-cert-manager)
-6. [Certificates: ClusterIssuer with DNS-01](#6-certificates-clusterissuer-with-dns-01)
+5. [Helm](#5-helm)
+6. [Caddy on the host (certificates by DNS-01)](#6-caddy-on-the-host-certificates-by-dns-01)
 7. [Namespace and the CI deployer](#7-namespace-and-the-ci-deployer)
 8. [Application secrets](#8-application-secrets)
 9. [GitHub: environment, secrets, packages](#9-github-environment-secrets-packages)
@@ -39,9 +39,17 @@ Contents:
 
 What the chart deploys (namespace `slax`): the web pod (nginx `slax-web` + PHP-FPM
 `slax-app`), Reverb, one queue worker, one scheduler, the upload scanner, PostgreSQL 16,
-Redis 7 and MinIO (dev only), a migration Job on every deploy, network policies and a
-Traefik ingress with a cert-manager certificate. See `deploy/helm/slax/values.yaml` and
-`values-dev.yaml`.
+Redis 7 and MinIO (dev only), a migration Job on every deploy and network policies. In
+front, **as in production**: Caddy on the host (`deploy/aws/Caddyfile`) terminates TLS and
+proxies to the web pod's Service on a fixed address (`10.43.0.80`); k3s runs without
+Traefik and ServiceLB. Dev adds MinIO's files host (`deploy/dev/files.caddy`, `10.43.0.81`)
+and gets its certificates by DNS-01, since it is not reachable from the Internet. See
+`deploy/helm/slax/values.yaml` and `values-dev.yaml`.
+
+The server is shared: it is the owner's home server (`yechpux`), which also runs other
+services (file shares, a dashboard) on its LAN addresses. Slax keeps to its own: Caddy
+listens on the **NetBird address only**, and nothing of Slax listens on the LAN but the
+Kubernetes API, which the LAN guard (4.1) closes.
 
 ---
 
@@ -166,20 +174,20 @@ The overlay network is the owner's self-hosted NetBird (`https://netbird.yechpa.
    sudo apt-get update && sudo apt-get install -y netbird
    (umask 077; read -r -s -p 'Setup key: ' k; echo; printf '%s' "$k" > ~/.netbird-setup-key)
    sudo netbird up --management-url https://netbird.yechpa.com --hostname slax-dev \
-     --setup-key-file ~/.netbird-setup-key --disable-firewall
+     --setup-key-file ~/.netbird-setup-key
    shred -u ~/.netbird-setup-key
    sudo netbird status | grep 'NetBird IP'
    ```
 
    A peer joined with a setup key has no login expiry: nothing to disable.
 
-   **`--disable-firewall` is required on this node.** NetBird's own firewall marks the
-   traffic it allows and drops forwarded traffic whose mark changed, and k3s's network policy
-   engine (kube-router) adds bits to the mark of every packet bound for a pod: whatever
-   ServiceLB redirects to Traefik (443) is dropped, while 6443 (local) works. Changing the
-   mark range (`NB_FWMARK_BASE`) does not help. The LAN guard (4.1) filters `wt0` instead:
-   only TCP 443 and 6443 (the two policies above) and ICMP pass. Keep its
-   `OVERLAY_TCP_PORTS` in line with the policies towards `slax-dev`.
+   **NetBird's own firewall stays on.** With Traefik behind ServiceLB, NetBird dropped the
+   traffic forwarded to the pods (kube-router rewrites the packet mark NetBird checks) and
+   its firewall had to be disabled. Caddy on the host is a local process: NetBird's
+   policies apply to it as to any service, so they are enforced per group again.
+
+   On a host that is already a NetBird peer (the shared home server), do not join again:
+   add that peer to the `slax-dev` group in the dashboard (Peers → the peer → Groups).
 4. The setup key CI joins with: Setup Keys → Create, name `github-ci`, **reusable**,
    **ephemeral** (each run's peer is deleted 10 minutes after it goes offline), auto-assigned
    group `ci`, expiry one year. Keep it for step 9 (`NB_SETUP_KEY`). The workflows join with
@@ -191,8 +199,9 @@ The dev site has a public name that resolves to a private (NetBird) address: onl
 on NetBird can connect, and the certificate is obtained by DNS-01, so **no port is
 open to the Internet**.
 
-**YOU DO THIS**: in yechpa.com's DNS, two `A` records pointing to the NetBird IPv4 of
-`slax-dev` (`sudo netbird status | grep 'NetBird IP'`):
+**YOU DO THIS**: in the DNS zone that holds `slax.yechpa.com` (Cloudflare), two `A`
+records pointing to the server's NetBird IPv4 (`sudo netbird status | grep 'NetBird IP'`),
+**DNS only** (not proxied):
 
 | Name                         | Type | Value        | What                                   |
 |------------------------------|------|--------------|----------------------------------------|
@@ -203,33 +212,30 @@ Check from any machine: `dig +short dev.slax.yechpa.com` → `10.200.x.y`.
 
 ### 4.1 NetBird only: the LAN guard (mandatory)
 
-k3s runs Traefik behind its built-in ServiceLB, which listens on ports 80 and 443 of
-**every** address of the node, and the Kubernetes API listens on 6443 everywhere too: the
-NetBird address, but also the LAN address. The DNS records alone do not stop a machine on
-your LAN from connecting. The LAN guard does: it drops TCP 80, 443 and 6443 arriving on the
-physical interfaces (a chain of its own, `SLAX-LAN-GUARD`, in the `mangle` table, before
-Kubernetes' port mappings; IPv4, and IPv6 when the host has it). Traffic on `wt0` (NetBird), on the loopback and between pods is untouched, **and so is
-every other port: SSH (22) keeps working from the LAN**, so the guard
-cannot lock you out. k3s is made to require it, so the cluster never starts unguarded.
-
-Until this step is done, the Kubernetes API (6443, authenticated) and Traefik listen on the
-LAN as well: do 4.1 right after step 2 (NetBird, step 3, is not needed for it).
+Caddy listens on the NetBird address only (step 6), but the Kubernetes API listens on 6443
+of **every** address of the node, the LAN address included. The LAN guard drops TCP 6443
+arriving on the physical interfaces (a chain of its own, `SLAX-LAN-GUARD`, in the `mangle`
+table; IPv4, and IPv6 when the host has it). Every other port is untouched: **SSH (22) and
+the other services of the home server keep working from the LAN**, so the guard cannot lock
+you out. k3s is made to require it, so the cluster never starts unguarded. NetBird's own
+firewall (step 3) filters `wt0`: the guard leaves it alone.
 
 **YOU DO THIS**
 
 1. Your physical interfaces: every one that is not `lo`, `wt0`, `cni0`, `flannel.*`,
    `veth*`, nor a bridge of Docker or libvirt (`docker0`, `br-*`, `virbr*`), which must stay
-   out of the list; e.g. `enp0s31f6`, and `wlp2s0` if Wi-Fi is up:
+   out of the list; e.g. `enp1s0`, and `wlp2s0` if Wi-Fi is up:
 
    ```sh
    ip -br link
    ```
 
-2. Install the guard, its settings and its unit, and make k3s require it:
+2. Install the guard, its settings and its unit, and make k3s require it. `PORTS=6443`:
+   ports 80 and 443 of the LAN belong to the home server's other services, not to Slax.
 
    ```sh
    sudo install -m 0755 deploy/dev/slax-lan-guard.sh /usr/local/sbin/slax-lan-guard
-   printf '%s\n' 'LAN_INTERFACES="enp0s31f6"' 'OVERLAY_INTERFACES="wt0"' | sudo tee /etc/default/slax-lan-guard   # your LAN interface(s), space separated; wt0 = NetBird
+   printf '%s\n' 'LAN_INTERFACES="enp1s0"' 'PORTS=6443' | sudo tee /etc/default/slax-lan-guard   # your LAN interface(s), space separated
    sudo install -m 0644 deploy/dev/slax-lan-guard.service /etc/systemd/system/slax-lan-guard.service
    sudo tee /etc/systemd/system/k3s.service.d/lan-guard.conf >/dev/null <<'EOF'
    [Unit]
@@ -238,24 +244,15 @@ LAN as well: do 4.1 right after step 2 (NetBird, step 3, is not needed for it).
    EOF
    sudo systemctl daemon-reload
    sudo systemctl enable --now slax-lan-guard
-   sudo slax-lan-guard status          # every interface "guarded", wt0 "(overlay) guarded" (iptables, and ip6tables with IPv6)
+   sudo slax-lan-guard status          # every interface "guarded (6443 dropped)"
    ```
 
 3. Prove it, from **another machine on the LAN** (NetBird off on it, or another device),
    with `LAN_IP` the server's LAN address (`ip -br addr`):
 
    ```sh
-   curl -k --max-time 5 https://LAN_IP/            # must time out (exit code 28)
    curl -k --max-time 5 https://LAN_IP:6443/version # must time out (exit code 28)
    ssh you@LAN_IP true                              # still works
-   ```
-
-   If the server has a global IPv6 address (`ip -6 -br addr show scope global`), prove IPv6
-   too, from a LAN machine with IPv6, `LAN_IP6` being that address:
-
-   ```sh
-   curl -6 -k --max-time 5 "https://[LAN_IP6]/"            # must time out
-   curl -6 -k --max-time 5 "https://[LAN_IP6]:6443/version" # must time out
    ```
 
    and from a device on NetBird: `curl https://dev.slax.yechpa.com/api/v1/health`
@@ -278,76 +275,86 @@ If something goes wrong, from the machine's own console (keyboard and screen), o
 rules; k3s then refuses to start until the guard is back, or until you delete
 `/etc/systemd/system/k3s.service.d/lan-guard.conf` (and `systemctl daemon-reload`).
 
-Also **YOU DO THIS**: check that your router forwards no port to `slax-dev`. Nothing is
-then reachable from the Internet, and the ingress serves HTTPS only (port 80 answers 404
-even over NetBird).
+Nothing is forwarded from the Internet to the home network (the router forwards no port).
 
-## 5. Helm and cert-manager
+## 5. Helm
+
+**YOU DO THIS**: Helm 3.22.1 on the server (checksum checked; the same version CI uses):
+
+```sh
+cd /tmp
+curl -fsSLO https://get.helm.sh/helm-v3.22.1-linux-amd64.tar.gz
+echo "896cf63684a42a723d61c980369d6e588330927deb13676ca0d85006dd6da0ea  helm-v3.22.1-linux-amd64.tar.gz" | sha256sum -c -
+tar -xzf helm-v3.22.1-linux-amd64.tar.gz linux-amd64/helm
+sudo install -m 0755 linux-amd64/helm /usr/local/bin/helm && rm -rf linux-amd64 helm-v3.22.1-linux-amd64.tar.gz
+helm version --short
+```
+
+Helm needs a kubeconfig: `~/.kube/config` from step 2.5, or prefix the commands with
+`sudo KUBECONFIG=/etc/rancher/k3s/k3s.yaml`.
+
+k3s must run **without Traefik and ServiceLB**, as in production: in
+`/etc/rancher/k3s/config.yaml` (step 2),
+
+```yaml
+disable:
+  - traefik
+  - servicelb
+```
+
+then `sudo systemctl restart k3s`; `kubectl -n kube-system get pods` shows no `traefik`
+nor `svclb-*` pod.
+
+## 6. Caddy on the host (certificates by DNS-01)
+
+The same Caddy and the same `Caddyfile` as production (`deploy/aws/Caddyfile`), with three
+differences set by environment variables: certificates by DNS-01 (Let's Encrypt cannot reach
+a NetBird address), listening on the NetBird address only, and the files site
+(`deploy/dev/files.caddy`). DNS-01 needs a Caddy built with the `caddy-dns/cloudflare`
+module: the official package installs the service, the user and the unit; the binary is
+replaced by one built from the same release, with that module.
 
 **YOU DO THIS**
 
-1. Helm 3.22.1 on the server (checksum checked; the same version CI uses):
+1. A Cloudflare API token limited to *Zone → DNS → Edit* on the zone that holds
+   `dev.slax.yechpa.com`, nothing else.
+
+2. Caddy 2.11.7 (the version production pins), then the binary with the module, built in a
+   container from Caddy's own builder image:
 
    ```sh
    cd /tmp
-   curl -fsSLO https://get.helm.sh/helm-v3.22.1-linux-amd64.tar.gz
-   echo "896cf63684a42a723d61c980369d6e588330927deb13676ca0d85006dd6da0ea  helm-v3.22.1-linux-amd64.tar.gz" | sha256sum -c -
-   tar -xzf helm-v3.22.1-linux-amd64.tar.gz linux-amd64/helm
-   sudo install -m 0755 linux-amd64/helm /usr/local/bin/helm && rm -rf linux-amd64 helm-v3.22.1-linux-amd64.tar.gz
-   helm version --short
+   curl -fsSLO https://github.com/caddyserver/caddy/releases/download/v2.11.7/caddy_2.11.7_linux_amd64.deb
+   sudo apt-get install -y ./caddy_2.11.7_linux_amd64.deb && sudo apt-mark hold caddy
+   docker run --rm -v /tmp:/out caddy:2.11.7-builder \
+     xcaddy build v2.11.7 --with github.com/caddy-dns/cloudflare --output /out/caddy-cloudflare
+   sudo dpkg-divert --local --rename --divert /usr/bin/caddy.packaged --add /usr/bin/caddy
+   sudo install -m 0755 /tmp/caddy-cloudflare /usr/bin/caddy && rm /tmp/caddy-cloudflare
+   caddy list-modules | grep dns.providers.cloudflare
    ```
 
-   Helm needs a kubeconfig: `~/.kube/config` from step 2.5, or prefix the commands with
-   `sudo KUBECONFIG=/etc/rancher/k3s/k3s.yaml`.
+   (`dpkg-divert` keeps a package upgrade from putting the module-less binary back.)
 
-2. cert-manager, pinned (v1.21.3), with its CRDs. Its DNS-01 self-check asks public
-   resolvers directly, so the node's own DNS settings (NetBird's DNS) never get in
-   the way:
+3. The configuration (the token at a hidden prompt, never on a command line):
 
    ```sh
-   helm upgrade --install cert-manager oci://quay.io/jetstack/charts/cert-manager \
-     --version v1.21.3 --namespace cert-manager --create-namespace \
-     --set crds.enabled=true \
-     --set 'extraArgs={--dns01-recursive-nameservers-only,--dns01-recursive-nameservers=1.1.1.1:53\,8.8.8.8:53}' \
-     --wait
-   kubectl -n cert-manager get pods     # three pods Running
+   sudo install -m 0644 deploy/aws/Caddyfile /etc/caddy/Caddyfile
+   sudo install -d -m 0755 /etc/caddy/sites.d
+   sudo install -m 0644 deploy/dev/files.caddy /etc/caddy/sites.d/files.caddy
+   sudo install -m 0600 deploy/dev/caddy.env.example /etc/caddy/slax.env
+   sudo nano /etc/caddy/slax.env      # SLAX_BIND_ADDRESS = the NetBird IPv4; leave the token empty
+   read -rs -p 'Cloudflare token: ' t; echo; printf 'CLOUDFLARE_API_TOKEN=%s\n' "$t" | sudo tee -a /etc/caddy/slax.env >/dev/null; unset t
+   sudo sed -i '/^CLOUDFLARE_API_TOKEN=$/d' /etc/caddy/slax.env
+   sudo install -d /etc/systemd/system/caddy.service.d
+   sudo install -m 0644 deploy/dev/caddy-env.conf /etc/systemd/system/caddy.service.d/slax.conf
+   sudo systemctl daemon-reload
+   sudo bash -c 'set -a; . /etc/caddy/slax.env; caddy validate --config /etc/caddy/Caddyfile'
+   sudo systemctl enable caddy && sudo systemctl restart caddy
    ```
 
-## 6. Certificates: ClusterIssuer with DNS-01
-
-Let's Encrypt proves you own `dev.slax.yechpa.com` through a TXT record that cert-manager
-writes with your DNS provider's API. **The DNS provider and its credentials are yours:**
-the repository only has an example (`deploy/dev/cluster-issuer.example.yaml`, Cloudflare).
-
-**YOU DO THIS**
-
-1. Create an API credential at your DNS provider, limited to editing DNS records of
-   `yechpa.com` (Cloudflare: an API token with *Zone → DNS → Edit* on that zone only). For
-   another provider (Route 53, OVH, Gandi, ...), adapt the `solvers` block following
-   <https://cert-manager.io/docs/configuration/acme/dns01/>.
-
-2. Store it in the cert-manager namespace (hidden prompt; never on a command line):
-
-   ```sh
-   read -rs -p 'DNS API token: ' DNS_TOKEN; echo
-   kubectl -n cert-manager create secret generic dns-provider-credentials \
-     --from-file=api-token=<(printf '%s' "$DNS_TOKEN")
-   unset DNS_TOKEN
-   ```
-
-3. Copy the example outside the repository, put your ACME account e-mail in place of
-   `<ACME_ACCOUNT_EMAIL>`, apply:
-
-   ```sh
-   cp deploy/dev/cluster-issuer.example.yaml /tmp/cluster-issuer.yaml
-   nano /tmp/cluster-issuer.yaml
-   kubectl apply -f /tmp/cluster-issuer.yaml && rm /tmp/cluster-issuer.yaml
-   kubectl get clusterissuer        # letsencrypt-dns and letsencrypt-dns-staging: READY True
-   ```
-
-   `values-dev.yaml` uses `letsencrypt-dns`. For a first try without risking Let's
-   Encrypt's rate limits, deploy once with `--set ingress.tls.clusterIssuer=letsencrypt-dns-staging`
-   (the browser will distrust that certificate), then go back to the default.
+4. Verify: `sudo ss -tlnp | grep caddy` shows `10.200.x.y:443` and `10.200.x.y:80`
+   only; `journalctl -u caddy` shows both certificates obtained ("certificate obtained
+   successfully"). Until step 10 deploys the app, the site answers 502.
 
 ## 7. Namespace and the CI deployer
 
@@ -510,7 +517,7 @@ helm upgrade --install slax deploy/helm/slax --namespace slax \
   --atomic --wait --timeout 12m
 kubectl -n slax get pods            # all Running; slax-migrate Completed
 kubectl -n slax logs job/slax-migrate
-kubectl -n slax get certificate     # slax-tls and slax-files-tls: READY True (can take 1-2 minutes)
+journalctl -u caddy --since -10min | grep -i 'certificate obtained'   # both hosts (Caddy, step 6)
 ```
 
 The release is created on first install; the migration Job runs after it (PostgreSQL is
@@ -624,10 +631,10 @@ keeps them (StatefulSet volume claims are never deleted by Helm); delete the cla
 | Pod `CreateContainerConfigError` | `kubectl -n slax describe pod <pod>` | a required key missing from `slax-secrets` (step 8) |
 | `helm upgrade` fails in `pre-upgrade hooks` | `kubectl -n slax logs job/slax-migrate` | a migration failed; the release is rolled back, the old pods keep running |
 | Queue or scheduler restarted once on a fresh pod (`Operation timed out` to Redis) | `kubectl -n slax logs <pod> --previous` | the network policy for a brand-new pod is applied a few seconds after it starts; harmless |
-| Certificate not `READY` | `kubectl -n slax describe certificate slax-tls`, `kubectl get challenges -A`, `kubectl -n cert-manager logs deploy/cert-manager` | DNS token rights, wrong zone in the issuer's `dnsZones`, or TXT propagation (wait) |
+| No certificate (TLS error) | `journalctl -u caddy`, `dig +short TXT _acme-challenge.dev.slax.yechpa.com @1.1.1.1` | Cloudflare token rights or zone, a module-less Caddy binary (`caddy list-modules \| grep cloudflare`), or TXT propagation (wait) |
 | Browser cannot resolve or reach `dev.slax.yechpa.com` | `dig +short dev.slax.yechpa.com`, `netbird status` | device not on NetBird, or not in `Users`; or a router/resolver with "DNS rebinding protection" drops private answers such as 10.200.0.0/16 (use another resolver, or a NetBird nameserver/DNS entry) |
 | A new device (a phone) on NetBird reaches nothing on dev | `netbird status -d` shows it; its groups in the dashboard | the policies name their source groups: put the device in `Users`, or a group of its own with a policy to `slax-dev` on 443 only |
-| WebSocket drops every minute | browser DevTools → WS | Traefik's entry point timeouts: set `ports.websecure.transport.respondingTimeouts.readTimeout=0` in a `HelmChartConfig` for Traefik |
+| 502 from Caddy | `kubectl -n slax get svc slax-app slax-minio` (ClusterIPs `10.43.0.80`, `10.43.0.81`), `curl -sI http://10.43.0.80/up` on the node | the app is not deployed yet, or another Service took the address (it is in the static band: only a manual edit can) |
 | `Origin not allowed` on the WebSocket | Reverb log | the page's host is not `publicHost` (`REVERB_ALLOWED_ORIGINS`) |
 | CI cannot reach the API (`10.200.x.y:6443 is not reachable over NetBird`) | the run's *Join NetBird* step (`netbird status --detail`), the policies | `ci to slax-dev` disabled, slax-dev offline, `DEV_KUBECONFIG` pointing elsewhere, or `tls-san` missing (x509 error) |
 | Sign-in says "anti-bot check did not pass" | `kubectl -n slax logs deploy/slax-app -c php` | `TURNSTILE_SECRET` and `TURNSTILE_SITE_KEY` not from the same widget, or the widget does not list `dev.slax.yechpa.com` |
@@ -635,7 +642,7 @@ keeps them (StatefulSet volume claims are never deleted by Helm); delete the cla
 Useful commands:
 
 ```sh
-kubectl -n slax get pods,jobs,pvc,ingress,certificate
+kubectl -n slax get pods,jobs,pvc,svc
 kubectl -n slax logs deploy/slax-app -c php        # Laravel (errors also go to Telegram)
 kubectl -n slax logs deploy/slax-app -c web        # nginx access log
 kubectl -n slax logs deploy/slax-reverb
