@@ -81,7 +81,7 @@ else
 fi
 
 # --- 2. Services ---------------------------------------------------------------------------
-for unit in k3s netbird slax-lan-guard; do
+for unit in k3s netbird slax-lan-guard caddy; do
     if systemctl is-active --quiet "$unit"; then ok "$unit running"; else bad "$unit is NOT running"; fi
 done
 
@@ -115,7 +115,7 @@ expiry=$(printf '' | timeout 10 openssl s_client -connect "${DEV_HOST}:443" -ser
     openssl x509 -noout -enddate 2>/dev/null | cut -d= -f2)
 if [ -n "$expiry" ]; then
     days=$(( ($(date -d "$expiry" +%s) - $(date +%s)) / 86400 ))
-    if [ "$days" -ge 14 ]; then ok "certificate valid for $days more days"; else bad "certificate expires in $days days (cert-manager should have renewed it)"; fi
+    if [ "$days" -ge 14 ]; then ok "certificate valid for $days more days"; else bad "certificate expires in $days days (Caddy should have renewed it: journalctl -u caddy)"; fi
 else
     bad "certificate not readable"
 fi

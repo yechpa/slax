@@ -25,7 +25,16 @@
 # Environment overrides (only the local test uses them; production runs with the defaults):
 #   SLAX_SITE_ADDRESS  slax.yechpa.com
 #   SLAX_UPSTREAM      10.43.0.80:80
-#   SLAX_TLS           acme (Let's Encrypt) or internal (Caddy's own CA, for the test)
+#   SLAX_TLS           acme (Let's Encrypt), internal (Caddy's own CA, for the test) or
+#                      dns-cloudflare (ACME DNS-01 through Cloudflare's API, token in
+#                      CLOUDFLARE_API_TOKEN; needs a Caddy built with caddy-dns/cloudflare)
+#   SLAX_BIND          any (every address) or address (only SLAX_BIND_ADDRESS)
+#
+# Development uses this same file (deploy/dev/BOOTSTRAP.md, step 5): dev.slax.yechpa.com
+# resolves to a NetBird address, so it is not reachable from the Internet: certificates by
+# DNS-01, and Caddy listens on the NetBird address only (other services of the home server
+# keep its LAN addresses). Its files host (MinIO) is a site of its own,
+# deploy/dev/files.caddy, imported from /etc/caddy/sites.d/ (nothing there in production).
 {
 	# No e-mail address: Let's Encrypt does not require one.
 	admin localhost:2019
@@ -40,6 +49,14 @@
 	}
 }
 
+(bind-any) {
+	# Every address of the host (the default).
+}
+
+(bind-address) {
+	bind {$SLAX_BIND_ADDRESS}
+}
+
 (tls-acme) {
 	# Automatic HTTPS with the public ACME issuers (the default).
 }
@@ -48,7 +65,17 @@
 	tls internal
 }
 
+(tls-dns-cloudflare) {
+	tls {
+		dns cloudflare {env.CLOUDFLARE_API_TOKEN}
+		# Ask public resolvers whether the TXT record is visible: the host's own resolver may
+		# be NetBird's, which does not see the public zone.
+		resolvers 1.1.1.1 8.8.8.8
+	}
+}
+
 {$SLAX_SITE_ADDRESS:slax.yechpa.com} {
+	import bind-{$SLAX_BIND:any}
 	import tls-{$SLAX_TLS:acme}
 
 	# Uploads are at most 10 MB (nginx allows 12m): stop anything bigger here.
@@ -76,3 +103,6 @@
 		}
 	}
 }
+
+# Other sites on the same host (development: deploy/dev/files.caddy). None in production.
+import /etc/caddy/sites.d/*.caddy

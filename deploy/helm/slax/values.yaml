@@ -195,13 +195,19 @@ minio:
     requests: { cpu: 20m, memory: 160Mi }
     limits: { cpu: "1", memory: 512Mi }
   # Browsers download files (presigned URLs) from this host, on a name of its own: never
-  # the app's origin.
+  # the app's origin. Served by the ingress (with ingress.enabled) or by the front proxy on
+  # the host, which proxies to service.clusterIP (deploy/dev/files.caddy).
   ingress:
     host: ""
     tlsSecretName: slax-files-tls
+  service:
+    # A fixed address in the static band (see app.service.clusterIP) for a front proxy on the
+    # host. Empty: any.
+    clusterIP: ""
 
-# The cluster's ingress (Traefik, bundled with k3s): dev. Production has no ingress
-# controller: Caddy on the host terminates TLS and proxies to app.service.clusterIP.
+# The cluster's ingress (Traefik, bundled with k3s), for a cluster without a front proxy on
+# the host. Neither dev nor production uses it: Caddy on the host terminates TLS and proxies
+# to app.service.clusterIP (and, in dev, minio.service.clusterIP).
 ingress:
   enabled: true
   className: traefik

@@ -1,11 +1,14 @@
-# Development cluster: k3s on slax-dev (amd64, i7-6500U / 16 GB), reachable on NetBird
-# only (deploy/dev/BOOTSTRAP.md). Deployed by .github/workflows/deploy-dev.yml on every push
-# to main:
+# Development cluster: k3s on the owner's home server, reachable on NetBird only
+# (deploy/dev/BOOTSTRAP.md). Deployed by .github/workflows/deploy-dev.yml on every push to
+# main:
 #   helm upgrade --install slax deploy/helm/slax -n slax \
 #     -f deploy/helm/slax/values-dev.yaml --set image.tag=<sha>
 #
-# Same production images and code paths as prod (APP_ENV=production, APP_DEBUG=false), with
-# MinIO instead of S3 and no nightly demo reset.
+# Same production images and code paths as prod (APP_ENV=production, APP_DEBUG=false), and
+# the same front door: Caddy on the host (deploy/aws/Caddyfile) proxies to the web pod's
+# Service on the same fixed address, k3s runs without Traefik and ServiceLB. What differs:
+# MinIO instead of S3 (its own files host, deploy/dev/files.caddy), certificates by DNS-01
+# (dev is not reachable from the Internet), and no nightly demo reset.
 
 publicHost: dev.slax.yechpa.com
 envLabel: Dev
@@ -16,16 +19,23 @@ demo:
   # Dev is not the public showcase: visitors' accounts are never reset here.
   resetEnabled: false
 
-# In-cluster MinIO; browsers fetch files from its own host, also on NetBird.
+# Caddy on the host proxies to this address (deploy/aws/Caddyfile), as in production.
+app:
+  service:
+    clusterIP: 10.43.0.80
+
+# In-cluster MinIO; browsers fetch files from its own host, also on NetBird, through Caddy
+# on the host (deploy/dev/files.caddy), which proxies to the fixed address below.
 minio:
   enabled: true
   ingress:
     host: files.dev.slax.yechpa.com
+  service:
+    clusterIP: 10.43.0.81
 
+# No ingress controller, as in production.
 ingress:
-  tls:
-    # The ClusterIssuer created by hand (deploy/dev/cluster-issuer.example.yaml).
-    clusterIssuer: letsencrypt-dns
+  enabled: false
 
 # The uptime monitor checks the services inside the cluster only: dev.slax.yechpa.com
 # resolves to a NetBird address, and reaching it from a pod is not part of the design.

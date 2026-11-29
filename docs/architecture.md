@@ -17,7 +17,7 @@ Contents: [1. Services](#1-services) · [2. Data flows](#2-data-flows) ·
 ```mermaid
 flowchart LR
     browser["Browser<br/>Preact SPA"]
-    edge["Caddy on the host (prod)<br/>Traefik ingress (dev)<br/>TLS, HSTS, client IP"]
+    edge["Caddy on the host<br/>TLS, HSTS, client IP"]
     subgraph cluster["k3s, namespace slax"]
         subgraph webpod["pod slax-app"]
             nginx["nginx (slax-web)<br/>SPA, CSP, routing"]
@@ -249,9 +249,9 @@ sequenceDiagram
 
 | | Workstation | End-to-end | Dev | Prod |
 |---|---|---|---|---|
-| Where | Docker Compose, `make up` | Compose project `slax-e2e`, `make e2e` | `slax-dev`, a home server (amd64), k3s | AWS EC2 t4g.small (arm64), eu-central-1, k3s |
+| Where | Docker Compose, `make up` | Compose project `slax-e2e`, `make e2e` | the owner's home server (amd64, shared), k3s | AWS EC2 t4g.small (arm64), eu-central-1, k3s |
 | Reached at | `http://localhost:8080` | inside Docker only | `https://dev.slax.yechpa.com`, NetBird only | `https://slax.yechpa.com` |
-| Front | nginx + Vite dev server | nginx + built SPA | Traefik, cert-manager (DNS-01) | Caddy on the host (Let's Encrypt), no ingress controller |
+| Front | nginx + Vite dev server | nginx + built SPA | Caddy on the host (DNS-01), NetBird address only, no ingress controller | Caddy on the host (Let's Encrypt), no ingress controller |
 | Images | development PHP image, sources mounted | same | the release images (`<sha>`) | the same `<sha>` images dev ran |
 | Files | MinIO | MinIO | MinIO | S3, through the instance role |
 | Google | real (your client) | stand-in account chooser | real | real |
