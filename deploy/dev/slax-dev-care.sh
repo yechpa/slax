@@ -1,15 +1,20 @@
 #!/usr/bin/env bash
-# Nightly care of the dev server (slax-dev), run by slax-dev-care.timer as root: install the
-# Ubuntu updates, then check that everything Slax stands on still works, and send one
-# Telegram message with the result ("[Dev] ..."). Installed by deploy/dev/BOOTSTRAP.md,
+# Weekly care of the dev server, run as root: install the Ubuntu updates, reboot, then check
+# that everything Slax (and, on a shared server, its neighbours) stands on came back, and send
+# one Telegram message with the result ("[Dev] ..."). Installed by deploy/dev/BOOTSTRAP.md,
 # step 16.
 #
-#   slax-dev-care            the full run (what the timer does)
-#   slax-dev-care --check    the checks only, nothing is installed (also sends the report)
+#   slax-dev-care                 updates, then the checks and the report (no reboot)
+#   slax-dev-care --check         the checks only, nothing is installed (also sends the report)
+#   slax-dev-care --reboot        updates, then a reboot (what slax-dev-care.timer does, once a
+#                                 week at a quiet time); the report waits for the next boot
+#   slax-dev-care --after-reboot  the checks and the report, with what --reboot installed (run
+#                                 once at boot by slax-dev-care-after-reboot.service)
 #
-# What it does NOT do: reboot. A pending reboot is reported ("reboot needed") and waits for
-# you: the dev disk, the LAN guard and k3s must come back together, and a person should be
-# there to see that they did (BOOTSTRAP.md step 4.1 and the troubleshooting table).
+# The reboot happens every week, needed or not: it proves each week that the server comes
+# back by itself (LAN guard, k3s, Caddy, NetBird, the other services), at a time nobody uses it.
+# CARE_UNITS lists the systemd units that must be active; CARE_URLS adds "name=url" pairs that
+# must answer 200 (TLS not verified: liveness only, e.g. a neighbour on an internal CA).
 #
 # The message carries package names, service names, counts and percentages: never a URL, a
 # secret or user data. The bot token and chat id come from the environment (the timer's
@@ -28,12 +33,17 @@ SLAX_ENV_LABEL=Dev
 : "${NAMESPACE:=slax}"
 : "${DISK_ALERT_PERCENT:=80}"
 : "${DISK_PATHS:=/ /mnt/ssd}"
+: "${CARE_UNITS:=k3s netbird slax-lan-guard caddy}"
+: "${CARE_URLS:=}"
+: "${CARE_STATE:=/var/lib/slax-dev-care/after-reboot}"
 
 MODE=full
 case "${1:-}" in
     '') ;;
     --check) MODE=check ;;
-    *) echo "usage: slax-dev-care [--check]" >&2; exit 2 ;;
+    --reboot) MODE=reboot ;;
+    --after-reboot) MODE='after-reboot' ;;
+    *) echo "usage: slax-dev-care [--check|--reboot|--after-reboot]" >&2; exit 2 ;;
 esac
 
 lines=()
@@ -72,7 +82,26 @@ upgrade() {
     fi
 }
 
-if [ "$MODE" = full ]; then upgrade; fi
+case "$MODE" in
+    full) upgrade ;;
+    reboot)
+        # The updates' lines wait for the next boot; the report is sent once everything is back.
+        upgrade
+        install -d -m 0700 "$(dirname "$CARE_STATE")"
+        printf '%s\n' "${lines[@]}" > "$CARE_STATE"
+        echo "slax-dev-care: updates done, rebooting"
+        systemctl reboot
+        exit 0 ;;
+    after-reboot)
+        if [ -r "$CARE_STATE" ]; then
+            while IFS= read -r line; do
+                [ -z "$line" ] || lines+=("$line")
+                case "$line" in "❌"*) problems=$((problems + 1)) ;; esac
+            done < "$CARE_STATE"
+            rm -f "$CARE_STATE"
+        fi
+        ok "weekly reboot done ($(uptime -s))" ;;
+esac
 
 if [ -e /var/run/reboot-required ]; then
     info "reboot needed (kernel or core library updated): do it when you can, then check step 4.1"
@@ -81,7 +110,7 @@ else
 fi
 
 # --- 2. Services ---------------------------------------------------------------------------
-for unit in k3s netbird slax-lan-guard caddy; do
+for unit in $CARE_UNITS; do
     if systemctl is-active --quiet "$unit"; then ok "$unit running"; else bad "$unit is NOT running"; fi
 done
 
@@ -119,6 +148,13 @@ if [ -n "$expiry" ]; then
 else
     bad "certificate not readable"
 fi
+
+# --- 4b. Other services that must answer (shared server) ---------------------------------------
+for pair in $CARE_URLS; do
+    name=${pair%%=*}; url=${pair#*=}
+    status=$(curl --silent --insecure --max-time 15 --output /dev/null --write-out '%{http_code}' "$url" || true)
+    if [ "$status" = 200 ]; then ok "$name answers (200)"; else bad "$name answers ${status:-nothing} instead of 200"; fi
+done
 
 # --- 5. Disks ------------------------------------------------------------------------------
 for path in $DISK_PATHS; do
