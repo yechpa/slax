@@ -707,3 +707,20 @@ the report about five minutes after the boot. `sudo slax-dev-care` alone install
 and reports, without rebooting. `journalctl -u slax-dev-care -u slax-dev-care-after-reboot`
 has the log, without the token.)
 Without `/etc/slax-dev-care.env` the report is only printed in the journal.
+
+## 17. AppArmor profile for Postgres
+
+On Ubuntu 26.04 (AppArmor 5) the runtime's default profile stops Postgres's processes from
+signalling each other: after an unclean shutdown the database loops in crash recovery with
+`could not signal for checkpoint: Permission denied`, and the kernel log shows
+`apparmor="DENIED" operation="signal" ... peer="cri-containerd.apparmor.d//&unconfined"`.
+`values-dev.yaml` therefore runs Postgres under its own profile, which must be loaded on the
+host **before** the chart is deployed (otherwise the pod fails to start):
+
+```sh
+sudo install -m 0644 deploy/dev/apparmor/slax-postgres /etc/apparmor.d/slax-postgres
+sudo apparmor_parser -r /etc/apparmor.d/slax-postgres
+sudo aa-status | grep slax-postgres
+```
+
+Files in `/etc/apparmor.d` are loaded again at every boot.
