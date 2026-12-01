@@ -40,9 +40,11 @@ RUN --mount=type=bind,from=extension-installer,source=/usr/bin/install-php-exten
 # Dependencies without the development tools, an optimized autoloader, and the caches that
 # do not depend on the environment: package discovery, routes and events. Production routes
 # only (APP_ENV=production: the end-to-end stand-in for Google is never registered).
+# Built in the runtime's own directory: the cached routes keep absolute paths (the framework's
+# /up route renders its view by full path), so they must be valid where the code runs.
 FROM php AS build
 ENV COMPOSER_ALLOW_SUPERUSER=1 COMPOSER_HOME=/tmp/composer APP_ENV=production APP_DEBUG=false LOG_CHANNEL=stderr
-WORKDIR /build
+WORKDIR /var/www/html
 COPY --from=composer /usr/bin/composer /usr/local/bin/composer
 COPY backend/composer.json backend/composer.lock ./
 RUN --mount=type=bind,source=docker/app/trim-aws-sdk.php,target=/usr/local/share/trim-aws-sdk.php \
@@ -65,7 +67,7 @@ COPY --chmod=0755 docker/app/entrypoint.sh /usr/local/bin/slax-entrypoint
 
 WORKDIR /var/www/html
 # The code is root's (read-only for the app); only storage/ belongs to the app user.
-COPY --from=build /build ./
+COPY --from=build /var/www/html ./
 RUN mkdir -p storage/app/private storage/framework/cache/data storage/framework/sessions \
         storage/framework/views storage/logs \
     && chown -R slax:slax storage \
