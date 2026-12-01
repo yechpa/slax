@@ -24,7 +24,7 @@ spec:
     spec:
       {{- include "slax.podCommon" . | nindent 6 }}
       securityContext:
-        {{- include "slax.podSecurityContext" 70 | nindent 8 }}
+        {{- include "slax.podSecurityContext" (dict "ctx" . "fsGroup" 70) | nindent 8 }}
       terminationGracePeriodSeconds: 60
       containers:
         - name: postgres
@@ -53,12 +53,6 @@ spec:
               containerPort: 5432
           securityContext:
             {{- include "slax.containerSecurityContext" 70 | nindent 12 }}
-            {{- with .Values.postgres.appArmorLocalhostProfile }}
-            # A profile loaded on the node (deploy/dev/apparmor), instead of the runtime's default.
-            appArmorProfile:
-              type: Localhost
-              localhostProfile: {{ . | quote }}
-            {{- end }}
           resources:
             {{- toYaml .Values.postgres.resources | nindent 12 }}
           readinessProbe:

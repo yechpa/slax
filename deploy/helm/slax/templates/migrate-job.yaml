@@ -33,7 +33,7 @@ spec:
       {{- include "slax.podCommon" . | nindent 6 }}
       restartPolicy: Never
       securityContext:
-        {{- include "slax.podSecurityContext" 10001 | nindent 8 }}
+        {{- include "slax.podSecurityContext" (dict "ctx" . "fsGroup" 10001) | nindent 8 }}
       initContainers:
         # PostgreSQL may still be starting (first install, node reboot).
         - name: wait-for-postgres

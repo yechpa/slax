@@ -264,9 +264,15 @@ together, and rotated together).
 
 {{- define "slax.podSecurityContext" -}}
 runAsNonRoot: true
-fsGroup: {{ . }}
+fsGroup: {{ .fsGroup }}
 seccompProfile:
   type: RuntimeDefault
+{{- with .ctx.Values.appArmorLocalhostProfile }}
+# A profile loaded on the node (deploy/dev/apparmor), instead of the runtime's default.
+appArmorProfile:
+  type: Localhost
+  localhostProfile: {{ . | quote }}
+{{- end }}
 {{- end -}}
 
 {{/* Every container: unprivileged, no capability, read-only root filesystem. Argument: the uid. */}}

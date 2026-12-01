@@ -26,7 +26,7 @@ spec:
     spec:
       {{- include "slax.podCommon" . | nindent 6 }}
       securityContext:
-        {{- include "slax.podSecurityContext" 65532 | nindent 8 }}
+        {{- include "slax.podSecurityContext" (dict "ctx" . "fsGroup" 65532) | nindent 8 }}
       containers:
         - name: minio
           image: {{ .Values.minio.image }}
@@ -132,7 +132,7 @@ spec:
       {{- include "slax.podCommon" . | nindent 6 }}
       restartPolicy: OnFailure
       securityContext:
-        {{- include "slax.podSecurityContext" 65532 | nindent 8 }}
+        {{- include "slax.podSecurityContext" (dict "ctx" . "fsGroup" 65532) | nindent 8 }}
       initContainers:
         - name: create-bucket
           image: {{ .Values.minio.clientImage }}

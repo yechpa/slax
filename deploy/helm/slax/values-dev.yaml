@@ -33,11 +33,12 @@ minio:
   service:
     clusterIP: 10.43.0.81
 
-# The dev host's AppArmor 5 stops Postgres's processes from signalling each other under the
-# runtime's default profile; this one allows it. Load it on the host before deploying:
-# deploy/dev/apparmor/slax-postgres (install steps in its header, BOOTSTRAP.md section 17).
-postgres:
-  appArmorLocalhostProfile: slax-postgres
+# The dev host's AppArmor 5 stops a container's processes from signalling each other under
+# the runtime's default profile (Postgres recovery, tini forwarding the stop signal, the
+# monitor's watchdog); this profile allows it, for every pod. Load it on the host before
+# deploying: deploy/dev/apparmor/slax-container (install steps in its header, BOOTSTRAP.md
+# section 17).
+appArmorLocalhostProfile: slax-container
 
 # No ingress controller, as in production.
 ingress:

@@ -28,6 +28,11 @@ envLabel: ""
 # The hand-made Secret holding every secret value (never created by this chart).
 secretName: slax-secrets
 
+# Name of an AppArmor profile already loaded on the node, set on every pod of the chart in
+# place of the runtime's default (empty: the default). Dev sets it:
+# deploy/dev/apparmor/slax-container.
+appArmorLocalhostProfile: ""
+
 config:
   logLevel: info
   # Days the audit log keeps its entries (audit:prune).
@@ -158,9 +163,6 @@ postgres:
   username: slax
   maxConnections: 50
   sharedBuffers: 128MB
-  # Name of an AppArmor profile already loaded on the node, used instead of the runtime's
-  # default (empty: the default). Dev sets it: deploy/dev/apparmor/slax-postgres.
-  appArmorLocalhostProfile: ""
   storage:
     size: 5Gi
     storageClassName: local-path
