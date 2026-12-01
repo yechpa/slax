@@ -25,7 +25,7 @@ spec:
     spec:
       {{- include "slax.podCommon" . | nindent 6 }}
       securityContext:
-        {{- include "slax.podSecurityContext" 999 | nindent 8 }}
+        {{- include "slax.podSecurityContext" (dict "ctx" . "fsGroup" 999) | nindent 8 }}
       containers:
         - name: redis
           image: {{ .Values.redis.image }}

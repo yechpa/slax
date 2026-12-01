@@ -25,7 +25,7 @@ spec:
     spec:
       {{- include "slax.podCommon" . | nindent 6 }}
       securityContext:
-        {{- include "slax.podSecurityContext" 10001 | nindent 8 }}
+        {{- include "slax.podSecurityContext" (dict "ctx" . "fsGroup" 10001) | nindent 8 }}
       terminationGracePeriodSeconds: 60
       initContainers:
         {{- include "slax.waitForRedis" . | nindent 8 }}

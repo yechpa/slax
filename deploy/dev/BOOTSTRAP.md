@@ -708,19 +708,28 @@ and reports, without rebooting. `journalctl -u slax-dev-care -u slax-dev-care-af
 has the log, without the token.)
 Without `/etc/slax-dev-care.env` the report is only printed in the journal.
 
-## 17. AppArmor profile for Postgres
+## 17. AppArmor profile for the containers
 
-On Ubuntu 26.04 (AppArmor 5) the runtime's default profile stops Postgres's processes from
-signalling each other: after an unclean shutdown the database loops in crash recovery with
-`could not signal for checkpoint: Permission denied`, and the kernel log shows
-`apparmor="DENIED" operation="signal" ... peer="cri-containerd.apparmor.d//&unconfined"`.
-`values-dev.yaml` therefore runs Postgres under its own profile, which must be loaded on the
-host **before** the chart is deployed (otherwise the pod fails to start):
+On Ubuntu 26.04 (AppArmor 5) a container's processes carry the stacked label
+`<profile>//&unconfined`, and the runtime's default profile stops them from signalling each
+other. The kernel log shows `apparmor="DENIED" operation="signal" ...
+peer="cri-containerd.apparmor.d//&unconfined"`, and:
+
+- Postgres loops in crash recovery after an unclean shutdown (`could not signal for
+  checkpoint: Permission denied`);
+- tini cannot forward the stop signal to PHP: the app, queue, scheduler and Reverb are killed
+  at the end of their grace period instead of stopping cleanly;
+- the uptime monitor cannot stop its watchdog, nor a probe that hangs.
+
+`values-dev.yaml` therefore runs every pod of the chart under `slax-container`, which must be
+loaded on the host **before** the chart is deployed (otherwise the pods fail to start):
 
 ```sh
-sudo install -m 0644 deploy/dev/apparmor/slax-postgres /etc/apparmor.d/slax-postgres
-sudo apparmor_parser -r /etc/apparmor.d/slax-postgres
-sudo aa-status | grep slax-postgres
+sudo install -m 0644 deploy/dev/apparmor/slax-container /etc/apparmor.d/slax-container
+sudo apparmor_parser -r /etc/apparmor.d/slax-container
+sudo aa-status | grep slax-container
 ```
 
-Files in `/etc/apparmor.d` are loaded again at every boot.
+Files in `/etc/apparmor.d` are loaded again at every boot. The earlier `slax-postgres`
+profile is no longer used once this is deployed:
+`sudo apparmor_parser -R /etc/apparmor.d/slax-postgres && sudo rm /etc/apparmor.d/slax-postgres`.

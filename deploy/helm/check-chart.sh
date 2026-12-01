@@ -239,6 +239,13 @@ expect "prod: the app's scheduler knows the backups bucket (backups:check-freshn
     "$(yq ea -N 'select(.kind == "ConfigMap") | .data.SLAX_BACKUP_BUCKET + " " + .data.SLAX_BACKUP_PREFIX' "$prod")" \
     "slax-backups-example pg"
 empty "dev: no backups bucket configured" "$(yq ea -N 'select(.kind == "ConfigMap") | .data.SLAX_BACKUP_BUCKET // ""' "$dev")"
+
+# AppArmor (deploy/dev/apparmor): the dev host needs its own profile on every pod; production
+# keeps the runtime's default.
+empty "dev: every pod runs under the slax-container AppArmor profile" \
+    "$(yq ea -N "$PODS"' | select(.spec.securityContext.appArmorProfile.type != "Localhost" or .spec.securityContext.appArmorProfile.localhostProfile != "slax-container") | .name' "$dev")"
+empty "prod: no pod sets an AppArmor profile (the runtime's default)" \
+    "$(yq ea -N '.. | select(has("appArmorProfile")) | path | join(".")' "$prod" 2> /dev/null)"
 expect "prod: the Service address is in the static band (10.43.0.0-10.43.0.255), not .1 or .10" \
     "$(yq e -N 'select(.kind == "Service" and .metadata.name == "slax-app") | .spec.clusterIP' "$prod" | grep -Ex '10\.43\.0\.([1-9]?[0-9]|1[0-9][0-9]|2[0-4][0-9]|25[0-4])' | grep -vEx '10\.43\.0\.(0|1|10)' | sed 's/.*/true/')" \
     "true"

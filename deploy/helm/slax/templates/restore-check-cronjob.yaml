@@ -34,7 +34,7 @@ spec:
           {{- include "slax.podCommon" . | nindent 10 }}
           restartPolicy: Never
           securityContext:
-            {{- include "slax.podSecurityContext" 70 | nindent 12 }}
+            {{- include "slax.podSecurityContext" (dict "ctx" . "fsGroup" 70) | nindent 12 }}
           initContainers:
             # The throwaway server: a native sidecar (stopped when the check ends), on
             # 127.0.0.1 only, trust authentication (nothing outside this pod can connect),
