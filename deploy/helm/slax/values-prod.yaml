@@ -30,7 +30,7 @@ demo:
 # files from presigned URLs on the bucket's own host,
 # https://<bucket>.s3.eu-central-1.amazonaws.com: a cross-site origin, isolated from the
 # app's; the presigned request forces the stored content type and the disposition
-# (attachment for anything but images and PDFs). The CSP's img-src names exactly that host
+# (attachment for anything but images, PDFs and audio). The CSP's img-src and media-src name exactly that host
 # (derived from bucket and region). No files.slax.yechpa.com record and no CORS are needed.
 minio:
   enabled: false

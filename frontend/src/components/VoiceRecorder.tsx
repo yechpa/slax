@@ -25,6 +25,8 @@ export function VoiceRecorder({ onRecorded }: Props) {
   const [starting, setStarting] = useState(false)
   const [elapsed, setElapsed] = useState(0)
   const session = useRef<Session | null>(null)
+  // False once unmounted: a microphone granted after leaving is released at once.
+  const alive = useRef(true)
   const delivered = useRef(onRecorded)
   delivered.current = onRecorded
 
@@ -52,8 +54,14 @@ export function VoiceRecorder({ onRecorded }: Props) {
     }
   }, [recording])
 
-  // Leaving: discard, free the microphone.
-  useEffect(() => () => finish(false), [])
+  // Leaving: discard, free the microphone (and any granted later: see start).
+  useEffect(() => {
+    alive.current = true
+    return () => {
+      alive.current = false
+      finish(false)
+    }
+  }, [])
 
   if (!canRecord()) return null
 
@@ -67,6 +75,11 @@ export function VoiceRecorder({ onRecorded }: Props) {
       setStarting(false)
       const denied = error instanceof Error && (error.name === 'NotAllowedError' || error.name === 'SecurityError')
       showToast({ tone: 'error', text: t(denied ? 'error.micDenied' : 'error.micFailed'), key: 'mic' })
+      return
+    }
+    if (!alive.current) {
+      // Left while the browser was asking: no recording, and the microphone goes off.
+      for (const track of stream.getTracks()) track.stop()
       return
     }
     try {

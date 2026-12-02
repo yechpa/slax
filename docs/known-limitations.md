@@ -438,7 +438,11 @@ receives the channel's events until it disconnects.
   by Caddy on the host (`deploy/dev/files.caddy`). **Production's** come from presigned URLs on the bucket's own S3 host
   (`https://slax-files-<suffix>.s3.eu-central-1.amazonaws.com`, a cross-site origin): S3 cannot add `nosniff` or a
   sandboxing CSP, so the protection is the forced `response-content-type` (the scanner's allowlist) and
-  `attachment` for everything but images and PDFs. PDFs open inline on that isolated origin.
+  `attachment` for everything but images, PDFs and audio. PDFs and audio open inline on that isolated origin.
+- **Voice messages are not transcoded**: they are stored as the browser recorded them (WebM/Opus in Chrome and
+  Firefox, MP4/AAC in Safari). Chrome's WebM carries no duration, so the player shows none and cannot seek until
+  played through once. The scanner checks the container type only: an MP4 or WebM under 10 MB with a video track
+  is accepted as well, and played as audio in the message.
 - **MinIO images are Chainguard's `latest`, pinned by digest** (upstream MinIO images are gone): the digest may be
   garbage-collected one day; dev only.
 - **The first start of a pod can fail once** to reach Redis or PostgreSQL: k3s applies a network policy to a new pod

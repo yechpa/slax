@@ -130,6 +130,29 @@ describe('VoiceRecorder', () => {
   })
 })
 
+describe('VoiceRecorder, left while the microphone is being asked for', () => {
+  it('frees the microphone once it comes, and never starts recording', async () => {
+    let grant: (stream: unknown) => void = () => undefined
+    getUserMedia.mockImplementationOnce(() => new Promise((resolve) => (grant = resolve)))
+    FakeRecorder.last = null
+    const onRecorded = vi.fn()
+    await act(async () => {
+      render(<VoiceRecorder onRecorded={onRecorded} />, host)
+    })
+    await click('Record a voice message')
+    await act(async () => {
+      render(null, host)
+    })
+    await act(async () => {
+      grant({ getTracks: () => [track] })
+      await Promise.resolve()
+    })
+    expect(track.stop).toHaveBeenCalled()
+    expect(FakeRecorder.last).toBeNull()
+    expect(onRecorded).not.toHaveBeenCalled()
+  })
+})
+
 describe('recording names', () => {
   it('voice-YYYYMMDD-HHMM in local time', () => {
     expect(voiceFileName(new Date(2026, 0, 5, 9, 7), 'm4a')).toBe('voice-20260105-0907.m4a')
