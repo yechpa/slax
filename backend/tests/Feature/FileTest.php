@@ -390,6 +390,26 @@ test('the download redirects to a 60 second presigned URL with the disposition a
     'zip: attachment, encoded' => ['application/zip', 'דוח "x"; y.zip', "attachment; filename*=UTF-8''%D7%93%D7%95%D7%97%20%22x%22%3B%20y.zip"],
     'image: inline' => ['image/png', 'pixel.png', "inline; filename*=UTF-8''pixel.png"],
     'pdf: inline' => ['application/pdf', 'רפורט.pdf', "inline; filename*=UTF-8''%D7%A8%D7%A4%D7%95%D7%A8%D7%98.pdf"],
+    'mp3: inline' => ['audio/mpeg', 'note.mp3', "inline; filename*=UTF-8''note.mp3"],
+    'webm recording: inline' => ['video/webm', 'voice.webm', "inline; filename*=UTF-8''voice.webm"],
+]);
+
+test('audio uploads, browser recordings included, are of kind audio and named after their type', function (string $mime, string $clientName, string $name) {
+    $user = User::factory()->create();
+    $channel = publicChannel($user);
+    scanner()->mime = $mime;
+
+    uploadTo($user, $channel, uploadedFile($clientName, 'sound', 'application/octet-stream'))
+        ->assertCreated()
+        ->assertJson(['name' => $name, 'mime' => $mime, 'kind' => 'audio']);
+})->with([
+    'mp3' => ['audio/mpeg', 'note.mp3', 'note.mp3'],
+    'ogg, no extension' => ['audio/ogg', 'note', 'note.ogg'],
+    'opus' => ['audio/ogg', 'note.opus', 'note.opus'],
+    'm4a' => ['audio/x-m4a', 'note.m4a', 'note.m4a'],
+    'safari recording' => ['video/mp4', 'voice-20261202-1830.m4a', 'voice-20261202-1830.m4a'],
+    'mp4' => ['video/mp4', 'clip.mp4', 'clip.mp4'],
+    'chrome recording' => ['video/webm', 'voice-20261202-1830.webm', 'voice-20261202-1830.webm'],
 ]);
 
 // --- Orphans --------------------------------------------------------------------------
