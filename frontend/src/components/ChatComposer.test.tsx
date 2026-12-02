@@ -117,6 +117,48 @@ describe('files in the composer', () => {
   })
 })
 
+describe('voice messages', () => {
+  it('a recording is uploaded like a picked file, then sent', async () => {
+    FakeUpload.opened = []
+    vi.stubGlobal('XMLHttpRequest', FakeUpload)
+    const track = { stop: vi.fn() }
+    class Recorder {
+      static isTypeSupported = () => true
+      state = 'inactive'
+      mimeType = 'audio/webm;codecs=opus'
+      ondataavailable: ((event: { data: Blob }) => void) | null = null
+      onstop: (() => void) | null = null
+      start() {
+        this.state = 'recording'
+      }
+      stop() {
+        this.state = 'inactive'
+        this.ondataavailable?.({ data: new Blob(['opus']) })
+        this.onstop?.()
+      }
+    }
+    vi.stubGlobal('MediaRecorder', Recorder)
+    Object.defineProperty(navigator, 'mediaDevices', { value: { getUserMedia: async () => ({ getTracks: () => [track] }) }, configurable: true })
+    try {
+      app = await mountApp(routes(), '/c/7')
+      const footer = app.host.querySelector('.shell__footer')!
+      footer.querySelector<HTMLButtonElement>('button[aria-label="Record a voice message"]')!.click()
+      await settle()
+      footer.querySelector<HTMLButtonElement>('button[aria-label="Stop and attach"]')!.click()
+      await settle()
+
+      expect(FakeUpload.opened).toHaveLength(1)
+      const file = FakeUpload.opened[0].sent!.get('file') as File
+      expect(file.name).toMatch(/^voice-\d{8}-\d{4}\.webm$/)
+      expect(file.type).toBe('audio/webm')
+      expect(track.stop).toHaveBeenCalled()
+      expect(footer.querySelector('.composer .file-chip--ready')?.textContent).toContain(file.name)
+    } finally {
+      Object.defineProperty(navigator, 'mediaDevices', { value: undefined, configurable: true })
+    }
+  })
+})
+
 describe('the composer on a phone', () => {
   it('labels the keyboard’s Enter key for what Enter does: send (and save, in the editor)', async () => {
     app = await mountApp({ ...routes(), 'GET /api/v1/channels/7/messages': () => ({ body: { data: [live(1, { body: 'mine', user: { id: ME.id, name: ME.name, avatar_url: null } })], has_more: false } }) }, '/c/7')
