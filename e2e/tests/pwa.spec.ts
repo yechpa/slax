@@ -14,6 +14,7 @@ const PRODUCTION_CSP = [
   "script-src 'self' https://challenges.cloudflare.com",
   "style-src 'self'",
   "img-src 'self' data: http://minio:9000",
+  "media-src 'self' http://minio:9000",
   "font-src 'self'",
   "connect-src 'self' ws://localhost",
   'frame-src https://challenges.cloudflare.com',

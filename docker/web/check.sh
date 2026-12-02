@@ -64,7 +64,8 @@ check "CSP: no inline script or style" sh -c "! printf '%s' \"\$1\" | grep -qi '
 check "CSP: previews from the files host, WebSocket to the own host" has "$page" "img-src 'self' data: https://files.example.test;.*connect-src 'self' wss://slax.example.test"
 check "nosniff" has "$page" '^x-content-type-options: nosniff'
 check "Referrer-Policy (default)" has "$page" '^referrer-policy: strict-origin-when-cross-origin$'
-check "Permissions-Policy" has "$page" '^permissions-policy: camera=\(\)'
+check "Permissions-Policy: no camera, the microphone for this origin only (voice messages)" has "$page" '^permissions-policy: camera=\(\), microphone=\(self\),'
+check "CSP: audio played from the files host" has "$page" "media-src 'self' https://files.example.test;"
 check "no HSTS unless asked (the TLS terminator sets it)" sh -c "! printf '%s' \"\$1\" | grep -qi '^strict-transport-security'" _ "$page"
 check "index.html is not cached" has "$page" '^cache-control: no-cache'
 check "the page carries the public settings" has "$body" '<meta name="slax:turnstile-site-key" content="test-site-key" /><meta name="slax:reverb-app-key" content="test-app-key" />'
