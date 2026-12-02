@@ -239,3 +239,26 @@ def test_non_multipart_body_is_a_bad_request():
 def test_api_docs_are_not_exposed():
     assert client.get("/docs").status_code == 404
     assert client.get("/openapi.json").status_code == 404
+
+
+@pytest.mark.parametrize(
+    ("data", "filename", "mime"),
+    [
+        (samples.mp3(), "note.mp3", "audio/mpeg"),
+        (samples.ogg_opus(), "note.ogg", "audio/ogg"),
+        (samples.ogg_opus(), "note.opus", "audio/ogg"),
+        (samples.m4a(), "note.m4a", "audio/x-m4a"),
+        (samples.mp4_audio(), "voice.m4a", "video/mp4"),
+        (samples.mp4_audio(), "voice.mp4", "video/mp4"),
+        (samples.webm(), "voice.webm", "video/webm"),
+    ],
+    ids=["mp3", "ogg", "opus", "m4a", "safari-m4a", "safari-mp4", "webm"],
+)
+def test_accepts_audio(data, filename, mime):
+    result = scan(data, filename)
+    assert result["ok"] is True, result
+    assert result["detected_mime"] == mime
+
+
+def test_rejects_audio_extension_on_an_image():
+    assert_rejected(scan(samples.png(), "note.mp3"), "extension_mismatch")

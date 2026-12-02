@@ -25,8 +25,18 @@ ALLOWED_TYPES: dict[str, tuple[str, ...]] = {
     "application/pdf": ("pdf",),
     "text/plain": ("txt",),
     "application/zip": ("zip",),
+    # Audio. Browser recordings: Chrome and Firefox write WebM, Safari MP4 (libmagic says video/*).
+    "audio/mpeg": ("mp3",),
+    "audio/ogg": ("ogg", "opus"),
+    "audio/x-m4a": ("m4a",),
+    "video/mp4": ("m4a", "mp4"),
+    "video/webm": ("webm",),
 }
-TYPE_OF_EXTENSION = {ext: mime for mime, exts in ALLOWED_TYPES.items() for ext in exts}
+# Extension -> the detected types it may name (.m4a: AAC audio or an MP4 recording).
+TYPES_OF_EXTENSION: dict[str, set[str]] = {}
+for _mime, _exts in ALLOWED_TYPES.items():
+    for _ext in _exts:
+        TYPES_OF_EXTENSION.setdefault(_ext, set()).add(_mime)
 
 ZIP_MAX_ENTRIES = 1000
 ZIP_MAX_TOTAL_BYTES = 200 * 1024 * 1024
@@ -69,8 +79,8 @@ def check(file: BinaryIO, size: int, filename: str | None, mime: str) -> None:
     if mime not in ALLOWED_TYPES:
         raise Rejected("type_not_allowed")
 
-    expected = TYPE_OF_EXTENSION.get(extension_of(filename) or "")
-    if expected is not None and expected != mime:
+    expected = TYPES_OF_EXTENSION.get(extension_of(filename) or "")
+    if expected is not None and mime not in expected:
         raise Rejected("extension_mismatch")
 
     if mime == "text/plain":

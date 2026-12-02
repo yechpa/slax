@@ -13,8 +13,8 @@ The body is read as a stream and abandoned as soon as the file passes 10 MB, wha
 | --- | --- |
 | empty file | `empty_file` |
 | more than 10 MB | `too_large` (`sha256` and `detected_mime` empty) |
-| type sniffed by libmagic outside png, jpeg, gif, webp, pdf, plain text, zip | `type_not_allowed` |
-| known extension (`.png`, `.jpg`/`.jpeg`, `.gif`, `.webp`, `.pdf`, `.txt`, `.zip`) disagreeing with the sniffed type | `extension_mismatch` |
+| type sniffed by libmagic outside png, jpeg, gif, webp, pdf, plain text, zip, mp3, ogg, m4a, mp4, webm | `type_not_allowed` |
+| known extension (`.png`, `.jpg`/`.jpeg`, `.gif`, `.webp`, `.pdf`, `.txt`, `.zip`, `.mp3`, `.ogg`/`.opus`, `.m4a`, `.mp4`, `.webm`) disagreeing with the sniffed type | `extension_mismatch` |
 | plain text that is not UTF-8 or contains NUL bytes | `invalid_text` |
 | zip: unreadable central directory / encrypted entry | `zip_corrupt` / `zip_encrypted` |
 | zip: more than 1000 entries | `zip_too_many_entries` |
@@ -28,3 +28,6 @@ Archives are never extracted: their declared sizes are what is checked.
 
 Tests and lint run in the `python-tools` container (`make test`, `make lint`), built from
 the `dev` stage of the same Dockerfile. Dependencies are fully pinned in `requirements*.txt`.
+
+Audio: `.m4a` may be AAC audio (`audio/x-m4a`) or an MP4 recording (`video/mp4`, what Safari
+records); WebM recordings (Chrome, Firefox) are `video/webm`. The app plays all of them as audio.
