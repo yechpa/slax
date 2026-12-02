@@ -277,6 +277,11 @@
     object-fit: contain;
   }
 
+  .attachment-audio {
+    display: block;
+    inline-size: min(100%, 20rem);
+  }
+
   .file-chip__link {
     display: inline-flex;
     align-items: center;
