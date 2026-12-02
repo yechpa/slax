@@ -391,7 +391,22 @@ test('the download redirects to a 60 second presigned URL with the disposition a
     'image: inline' => ['image/png', 'pixel.png', "inline; filename*=UTF-8''pixel.png"],
     'pdf: inline' => ['application/pdf', 'רפורט.pdf', "inline; filename*=UTF-8''%D7%A8%D7%A4%D7%95%D7%A8%D7%98.pdf"],
     'mp3: inline' => ['audio/mpeg', 'note.mp3', "inline; filename*=UTF-8''note.mp3"],
-    'webm recording: inline' => ['video/webm', 'voice.webm', "inline; filename*=UTF-8''voice.webm"],
+    'ogg: inline' => ['audio/ogg', 'note.ogg', "inline; filename*=UTF-8''note.ogg"],
+]);
+
+test('a recording sniffed as video is served as audio: the link never opens a video player', function (string $mime, string $served) {
+    $owner = User::factory()->create();
+    $channel = publicChannel($owner);
+    $file = storedFile($owner, $channel, ['mime' => $mime, 'display_name' => 'voice.webm', 'message_id' => postedMessage($owner, $channel)->id]);
+
+    $query = presignedQuery(asUser($owner)->get("/api/v1/files/{$file->id}/download")->assertStatus(302)->headers->get('Location'));
+
+    expect($query['response-content-type'])->toBe($served)
+        ->and($query['response-content-disposition'])->toStartWith('inline;');
+})->with([
+    'webm' => ['video/webm', 'audio/webm'],
+    'mp4' => ['video/mp4', 'audio/mp4'],
+    'real audio unchanged' => ['audio/ogg', 'audio/ogg'],
 ]);
 
 test('audio uploads, browser recordings included, are of kind audio and named after their type', function (string $mime, string $clientName, string $name) {

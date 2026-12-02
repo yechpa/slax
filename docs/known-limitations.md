@@ -442,7 +442,8 @@ receives the channel's events until it disconnects.
 - **Voice messages are not transcoded**: they are stored as the browser recorded them (WebM/Opus in Chrome and
   Firefox, MP4/AAC in Safari). Chrome's WebM carries no duration, so the player shows none and cannot seek until
   played through once. The scanner checks the container type only: an MP4 or WebM under 10 MB with a video track
-  is accepted as well, and played as audio in the message.
+  is accepted as well. Its download is always served as `audio/mp4` or `audio/webm`, so neither the message
+  nor the link ever opens a video player; the browser still decodes the container to play its sound.
 - **MinIO images are Chainguard's `latest`, pinned by digest** (upstream MinIO images are gone): the digest may be
   garbage-collected one day; dev only.
 - **The first start of a pod can fail once** to reach Redis or PostgreSQL: k3s applies a network policy to a new pod

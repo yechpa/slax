@@ -49,8 +49,11 @@ class File extends Model
         'video/webm' => ['webm'],
     ];
 
-    /** Types played as audio (a recording's container may be sniffed as video). */
-    public const AUDIO_TYPES = ['video/mp4', 'video/webm'];
+    /**
+     * Containers played as audio (a recording's may be sniffed as video), and the audio type
+     * they are served with: the download link never opens a video player.
+     */
+    public const AUDIO_TYPES = ['video/mp4' => 'audio/mp4', 'video/webm' => 'audio/webm'];
 
     protected $fillable = ['user_id', 'channel_id', 'message_id', 'storage_key', 'display_name', 'mime', 'size', 'sha256', 'scan_status'];
 
@@ -101,10 +104,16 @@ class File extends Model
     {
         return match (true) {
             str_starts_with($this->mime, 'image/') => 'image',
-            str_starts_with($this->mime, 'audio/'), in_array($this->mime, self::AUDIO_TYPES, true) => 'audio',
+            str_starts_with($this->mime, 'audio/'), array_key_exists($this->mime, self::AUDIO_TYPES) => 'audio',
             $this->mime === 'application/pdf' => 'pdf',
             default => 'other',
         };
+    }
+
+    /** The Content-Type a download is served with: the detected type, recordings as audio. */
+    public function servedType(): string
+    {
+        return self::AUDIO_TYPES[$this->mime] ?? $this->mime;
     }
 
     /** RFC 6266 / RFC 5987: the display name survives any character, quotes and semicolons included. */
