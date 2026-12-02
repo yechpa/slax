@@ -124,6 +124,8 @@
   "action.signOut": "Sign out",
   "user.menu": "Account and settings",
   "user.signedInAs": "Signed in as {name}",
+  "settings.link": "Settings",
+  "settings.title": "Settings",
   "error.sendRateLimited": "Too many messages at once. Wait a moment, then retry.",
   "error.rateLimited": { "one": "Too many requests. Try again in {count} second.", "other": "Too many requests. Try again in {count} seconds." },
   "error.rateLimitedSoon": "Too many requests. Try again in a moment.",

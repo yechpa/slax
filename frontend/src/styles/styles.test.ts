@@ -145,17 +145,17 @@ describe('styles', () => {
     expect(html).toMatch(/-webkit-tap-highlight-color:\s*color-mix\([^;]*var\(--color-accent\)/)
     // Vertical only: horizontal overscroll is the browser's back/forward swipe.
     expect(html).toMatch(/overscroll-behavior-y:\s*none/)
-    for (const scroller of ['.message-list', '.thread__log', '.sidebar__scroll', '.dialog__body']) {
+    for (const scroller of ['.message-list', '.thread__log', '.sidebar__scroll', '.dialog__body', '.settings-page']) {
       const rules = [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)].filter(([, selector]) => selector.split(',').some((s) => s.trim() === scroller))
       expect(rules.some(([, , body]) => /overscroll-behavior-y:\s*contain/.test(body)), scroller).toBe(true)
     }
   })
 
-  it('gives the account menu\'s controls a 44 px target on touch screens (Send a test, Sign out, language, theme)', () => {
+  it('gives the settings page\'s controls a 44 px target on touch screens (Send a test, Sign out, language, theme)', () => {
     const css = files.map((file) => stripComments(readFileSync(file, 'utf8'))).join('\n')
     const coarse = [...css.matchAll(/@media\s*\(pointer:\s*coarse\)\s*\{((?:[^{}]*\{[^}]*\})*)\s*\}/g)].map((m) => m[1]).join('\n')
     const rules = [...coarse.matchAll(/([^{}]+)\{([^}]*)\}/g)]
-    for (const control of ['.user-menu__panel .btn', '.user-menu__panel .segmented__option']) {
+    for (const control of ['.settings .btn', '.settings .segmented__option']) {
       const covering = rules.filter(([, selector]) => selector.split(',').some((s) => s.trim() === control))
       expect(covering.some(([, , body]) => /min-block-size:\s*2\.75rem/.test(body)), control).toBe(true)
     }

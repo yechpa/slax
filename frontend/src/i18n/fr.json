@@ -124,6 +124,8 @@
   "action.signOut": "Se déconnecter",
   "user.menu": "Compte et réglages",
   "user.signedInAs": "Connecté en tant que {name}",
+  "settings.link": "Configuration",
+  "settings.title": "Configuration",
   "error.sendRateLimited": "Trop de messages d'un coup. Patientez un instant, puis réessayez.",
   "error.rateLimited": { "one": "Trop de requêtes. Réessayez dans {count} seconde.", "other": "Trop de requêtes. Réessayez dans {count} secondes." },
   "error.rateLimitedSoon": "Trop de requêtes. Réessayez dans un instant.",

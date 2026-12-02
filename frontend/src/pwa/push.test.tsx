@@ -2,7 +2,7 @@ import { render } from 'preact'
 import { act } from 'preact/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Me } from '../api/types.ts'
-import { UserMenu } from '../components/UserMenu.tsx'
+import { SettingsPanel } from '../components/Settings.tsx'
 import { setLocale, t } from '../i18n/index.ts'
 import { route } from '../router.ts'
 import { endSession, signOut } from '../session.ts'
@@ -390,14 +390,14 @@ describe('turning off, and signing out', () => {
     fakeBrowser({ permission: 'granted', existing })
     const { calls } = server()
     await act(async () => {
-      render(<UserMenu />, host)
+      render(<SettingsPanel />, host)
     })
-    // The account menu's PushSettings has asked for the key (as on any real page).
+    // The settings page's PushSettings has asked for the key (as on any real page).
     await act(async () => {
       await vi.waitFor(() => expect(pushStatus.value).toBe('on'))
     })
     await act(async () => {
-      host.querySelector<HTMLButtonElement>('.user-menu__signout')!.click()
+      host.querySelector<HTMLButtonElement>('.settings__signout')!.click()
       await flush()
       await flush()
     })
