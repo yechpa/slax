@@ -120,6 +120,19 @@ describe('VoiceRecorder', () => {
     expect(track.stop).toHaveBeenCalled()
   })
 
+  it('a recorder that fails to start leaves the button usable for another try', async () => {
+    const start = vi.spyOn(FakeRecorder.prototype, 'start').mockImplementationOnce(() => {
+      throw new DOMException('busy', 'NotSupportedError')
+    })
+    await startRecording()
+    expect(track.stop).toHaveBeenCalled()
+    expect(toasts.value.at(-1)?.text).toBe('Recording failed.')
+    await click('Record a voice message')
+    expect(getUserMedia).toHaveBeenCalledTimes(2)
+    expect(host.querySelector('.voice-recorder__status')).not.toBeNull()
+    start.mockRestore()
+  })
+
   it('leaving while recording discards it and frees the microphone', async () => {
     const onRecorded = await startRecording()
     await act(async () => {

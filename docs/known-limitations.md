@@ -440,8 +440,8 @@ receives the channel's events until it disconnects.
   sandboxing CSP, so the protection is the forced `response-content-type` (the scanner's allowlist) and
   `attachment` for everything but images, PDFs and audio. PDFs and audio open inline on that isolated origin.
 - **Voice messages are not transcoded**: they are stored as the browser recorded them (WebM/Opus in Chrome and
-  Firefox, MP4/AAC in Safari). Chrome's WebM carries no duration, so the player shows none and cannot seek until
-  played through once. The scanner checks the container type only: an MP4 or WebM under 10 MB with a video track
+  Firefox, MP4/AAC in Safari). The WebM a browser streams out has no duration: the app writes it in at the end of
+  the recording (`frontend/src/lib/webmDuration.ts`); a WebM file attached as is may still show none. The scanner checks the container type only: an MP4 or WebM under 10 MB with a video track
   is accepted as well. Its download is always served as `audio/mp4` or `audio/webm`, so neither the message
   nor the link ever opens a video player; the browser still decodes the container to play its sound.
 - **MinIO images are Chainguard's `latest`, pinned by digest** (upstream MinIO images are gone): the digest may be
