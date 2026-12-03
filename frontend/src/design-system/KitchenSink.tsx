@@ -21,6 +21,7 @@ import { Tombstone } from '../components/ui/Tombstone.tsx'
 import { TypingIndicator } from '../components/ui/TypingIndicator.tsx'
 import { t } from '../i18n/index.ts'
 import { useLocale } from '../i18n/useLocale.ts'
+import { THEMES } from '../theme.ts'
 import { useTheme } from '../useTheme.ts'
 import { ShellDemo } from './ShellDemo.tsx'
 import { GRAFANA_URL, people, time } from './sample.ts'
@@ -289,7 +290,7 @@ export function KitchenSink() {
               <LocaleSwitcher />
               <ThemeSwitcher />
               <p class="muted ds-note">
-                {t('theme.console')}: {t('theme.console.hint')} · {t('theme.listing')}: {t('theme.listing.hint')}
+                {THEMES.map((theme) => `${t(`theme.${theme}`)}: ${t(`theme.${theme}.hint`)}`).join(' · ')}
               </p>
             </div>
           </Section>

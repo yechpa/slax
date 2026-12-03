@@ -1,6 +1,7 @@
 /**
- * Two themes: `console` (dark: phosphor green on near-black) and `listing`
- * (light: green-bar printer paper). The active one is the `data-theme`
+ * Five themes: `console` (dark: phosphor green on near-black), `listing` (light: green-bar
+ * printer paper), and three flags for fun: `tricolore` (France: blue, white, red), `tekhelet`
+ * (Israel: blue and white) and `reggae` (dark: red, gold and green). The active one is the `data-theme`
  * attribute on <html>; tokens.css keys every colour off it.
  *
  * Until the user picks one, the theme follows `prefers-color-scheme` (and keeps
@@ -11,11 +12,19 @@
  */
 import { readPref, writePref } from './lib/prefs.ts'
 
-export type Theme = 'console' | 'listing'
+export type Theme = 'console' | 'listing' | 'tricolore' | 'tekhelet' | 'reggae'
 
-export const THEMES: readonly Theme[] = ['console', 'listing']
-/** Each theme's page background (--color-bg in tokens.css; also in index.html and the manifest). */
-export const THEME_COLORS: Readonly<Record<Theme, string>> = { console: '#0b0f0d', listing: '#f6f9ef' }
+export const THEMES: readonly Theme[] = ['console', 'listing', 'tricolore', 'tekhelet', 'reggae']
+/** The dark ones (color-scheme: dark in tokens.css); the system default picks console or listing only. */
+export const DARK_THEMES: readonly Theme[] = ['console', 'reggae']
+/** Each theme's page background (--color-bg in tokens.css; console's and listing's also in index.html and the manifest). */
+export const THEME_COLORS: Readonly<Record<Theme, string>> = {
+  console: '#0b0f0d',
+  listing: '#f6f9ef',
+  tricolore: '#fbfcfe',
+  tekhelet: '#fbfdff',
+  reggae: '#0d0b08',
+}
 const STORAGE_KEY = 'slax.theme'
 const LIGHT_QUERY = '(prefers-color-scheme: light)'
 

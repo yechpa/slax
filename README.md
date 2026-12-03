@@ -5,7 +5,7 @@
 
 Slax is a Slack-like team chat, built to show one application designed, deployed and
 operated end to end: channels, threads, reactions, files, direct messages and presence, in
-English, Hebrew (right to left) and French, with two themes. It is meant to run at
+English, Hebrew (right to left) and French, with five themes. It is meant to run at
 <https://slax.yechpa.com> as a public demo reset every night, on one small AWS Graviton
 instance, with a development cluster reachable over NetBird that deploys every merge. Until the
 acceptance checklist ([docs/recette.md](docs/recette.md)) has passed on production, that
@@ -16,7 +16,7 @@ address is the target, not a promise.
   <img src="docs/design/app/shell-listing-he.png" alt="Slax in the Listing theme (light), Hebrew, right to left" width="49%">
 </p>
 
-*Console (dark, phosphor green) and Listing (light, continuous-form paper), one click apart.*
+*Console (dark, phosphor green) and Listing (light, continuous-form paper), one click apart; Tricolore, Tekhelet and Reggae for fun.*
 
 ## What it does
 

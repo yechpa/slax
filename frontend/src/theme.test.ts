@@ -71,8 +71,15 @@ describe('setTheme', () => {
     expect(html().dataset.theme).toBe('console')
   })
 
-  it('knows its two themes', () => {
-    expect([...THEMES]).toEqual(['console', 'listing'])
+  it('knows its five themes: the two originals, then France, Israel and reggae', () => {
+    expect([...THEMES]).toEqual(['console', 'listing', 'tricolore', 'tekhelet', 'reggae'])
+  })
+
+  it.each([...THEMES])('%s can be chosen, kept and coloured into the browser chrome', (theme) => {
+    setTheme(theme)
+    expect(html().dataset.theme).toBe(theme)
+    expect(localStorage.getItem('slax.theme')).toBe(theme)
+    expect(THEME_COLORS[theme]).toMatch(/^#[0-9a-f]{6}$/)
   })
 })
 

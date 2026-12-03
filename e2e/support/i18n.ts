@@ -7,9 +7,9 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 export type Locale = 'en' | 'he' | 'fr'
-export type Theme = 'console' | 'listing'
+export type Theme = 'console' | 'listing' | 'tricolore' | 'tekhelet' | 'reggae'
 export const LOCALES: readonly Locale[] = ['en', 'he', 'fr']
-export const THEMES: readonly Theme[] = ['console', 'listing']
+export const THEMES: readonly Theme[] = ['console', 'listing', 'tricolore', 'tekhelet', 'reggae']
 
 type Entry = string | Partial<Record<Intl.LDMLPluralRule, string>>
 type Params = Record<string, string | number>

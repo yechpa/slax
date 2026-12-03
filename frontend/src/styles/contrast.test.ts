@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { contrastRatio, relativeLuminance } from '../lib/contrast.ts'
-import { THEMES, type Theme } from '../theme.ts'
+import { DARK_THEMES, THEMES, type Theme } from '../theme.ts'
 
 const styles = dirname(fileURLToPath(import.meta.url))
 const tokensCss = readFileSync(join(styles, 'tokens.css'), 'utf8')
@@ -63,7 +63,7 @@ describe.each([...THEMES])('theme %s', (theme) => {
   const tokens = themeTokens(theme)
 
   it('declares its color-scheme', () => {
-    expect(tokensCss).toMatch(new RegExp(String.raw`\[data-theme=["']?${theme}["']?\]\s*\{[^}]*color-scheme:\s*${theme === 'console' ? 'dark' : 'light'}`))
+    expect(tokensCss).toMatch(new RegExp(String.raw`\[data-theme=["']?${theme}["']?\]\s*\{[^}]*color-scheme:\s*${DARK_THEMES.includes(theme) ? 'dark' : 'light'}`))
   })
 
   it.each(PAIRS)('%s reaches the contrast minimum', (fg, bgs, min) => {

@@ -9,7 +9,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { inflateSync } from 'node:zlib'
 import { describe, expect, it } from 'vitest'
-import { THEME_COLORS } from '../theme.ts'
+import { THEMES, THEME_COLORS } from '../theme.ts'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
 const PUBLIC = join(ROOT, 'public')
@@ -123,6 +123,6 @@ describe('index.html', () => {
   })
 
   it('theme.ts knows the same colours', () => {
-    expect(THEME_COLORS).toEqual({ console: background('console'), listing: background('listing') })
+    expect(THEME_COLORS).toEqual(Object.fromEntries(THEMES.map((theme) => [theme, background(theme)])))
   })
 })

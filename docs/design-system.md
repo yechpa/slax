@@ -1,6 +1,6 @@
 # Slax design system
 
-The look of an old monitor, built with modern CSS. Two themes, three languages (one of them right to left), one monospace typeface.
+The look of an old monitor, built with modern CSS. Two themes, Console and Listing, plus three flag themes for fun (Tricolore: France; Tekhelet: Israel; Reggae: red, gold and green on black), three languages (one of them right to left), one monospace typeface. The flag themes add a stripe of the flag (`--flag`, `--flag-size`) along the channel header and the top of the sidebar.
 
 - **Kitchen sink:** `frontend/design-system.html`, served by the dev server at `/design-system.html` (`?theme=listing&lang=he` picks a combination). **A production `vite build` ships the app only.** The kitchen sink has its own build, `vite build --mode design-system` into `dist-design-system/`, used by `make screenshots`. `src/build.test.ts` builds both and asserts that `dist/` has no `design-system.html`.
 - **Review screenshots:** `make screenshots` captures `docs/design/` with headless Chromium in the official Playwright image. Playwright is installed inside that container only, so it is not an app dependency. You get six 1280×900 shots (`{console,listing}-{en,he,fr}.png`), their full-page versions under `docs/design/full/`, and `mobile-console-fr.png` at 390×844.

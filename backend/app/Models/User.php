@@ -14,7 +14,7 @@ class User extends Authenticatable
 
     public const LOCALES = ['en', 'he', 'fr'];
 
-    public const THEMES = ['console', 'listing'];
+    public const THEMES = ['console', 'listing', 'tricolore', 'tekhelet', 'reggae'];
 
     /** Administrators, and accounts that predate demo accounts: never expire. */
     public const ACCOUNT_MEMBER = 'member';
