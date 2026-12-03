@@ -30,4 +30,5 @@ Tests and lint run in the `python-tools` container (`make test`, `make lint`), b
 the `dev` stage of the same Dockerfile. Dependencies are fully pinned in `requirements*.txt`.
 
 Audio: `.m4a` may be AAC audio (`audio/x-m4a`) or an MP4 recording (`video/mp4`, what Safari
-records); WebM recordings (Chrome, Firefox) are `video/webm`. The app plays all of them as audio.
+records); WebM recordings (Chrome, Firefox) are `video/webm`. Other libmagic versions may name the
+same files `application/ogg`, `audio/mp4` or `audio/webm`: accepted too. The app plays all of them as audio.

@@ -274,6 +274,14 @@ test('patch me updates locale and theme', function () {
     expect($user->fresh())->locale->toBe('he')->theme->toBe('listing');
 });
 
+test('every theme of the app can be saved to the account, the database included', function (string $theme) {
+    $user = User::factory()->create();
+
+    spa()->actingAs($user)->patchJson('/api/v1/me', ['theme' => $theme])->assertOk()->assertJson(['theme' => $theme]);
+
+    expect($user->fresh()->theme)->toBe($theme);
+})->with(['console', 'listing', 'tricolore', 'tekhelet', 'reggae']);
+
 test('patch_me_rejects_unknown_locale', function () {
     $user = User::factory()->create();
 

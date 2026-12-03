@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import type { Me } from '../api/types.ts'
+import { navOpen } from '../store/ui.ts'
 import { ME, channel, live } from '../test/fixtures.ts'
 import { mountApp, plain, settle, type Mounted } from '../test/mountApp.tsx'
 
@@ -18,14 +19,19 @@ const routes = (me: Me = ME) => ({
 const title = () => app!.host.querySelector('#channel-title')?.textContent
 
 describe('settings', () => {
-  it('a "Settings" link above the name opens the settings page', async () => {
+  it('one link, "Settings" above the name, opens the settings page', async () => {
     app = await mountApp(routes(), '/c/7')
     const foot = app.host.querySelector('.user-menu')!
-    const link = foot.querySelector<HTMLAnchorElement>('.user-menu__settings')!
-    const name = foot.querySelector<HTMLAnchorElement>('.user-menu__toggle')!
-    expect(plain(link.textContent)).toBe('Settings')
+    // A single tap target and a single stop for the keyboard, not two links side by side.
+    const links = foot.querySelectorAll<HTMLAnchorElement>('a')
+    expect(links).toHaveLength(1)
+    const link = links[0]!
+    const label = link.querySelector('.user-menu__settings')!
+    const name = link.querySelector('.user-menu__name')!
+    expect(plain(label.textContent)).toBe('Settings')
+    expect(plain(name.textContent)).toBe(ME.name)
     // Above the name.
-    expect(link.compareDocumentPosition(name) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(label.compareDocumentPosition(name) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
 
     link.click()
     await settle()
@@ -39,12 +45,13 @@ describe('settings', () => {
     expect(page.querySelector('.settings__admin')).toBeNull()
   })
 
-  it('clicking the name opens it too', async () => {
+  it('closes the channel drawer it sits in on a phone', async () => {
     app = await mountApp(routes(), '/c/7')
-    app.host.querySelector<HTMLAnchorElement>('.user-menu__toggle')!.click()
+    navOpen.value = true
+    app.host.querySelector<HTMLAnchorElement>('.user-menu a')!.click()
     await settle()
     expect(location.pathname).toBe('/settings')
-    expect(title()).toBe('Settings')
+    expect(navOpen.value).toBe(false)
   })
 
   it('an administrator finds the administration link there', async () => {

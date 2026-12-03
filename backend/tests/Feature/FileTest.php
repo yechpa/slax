@@ -406,6 +406,7 @@ test('a recording sniffed as video is served as audio: the link never opens a vi
 })->with([
     'webm' => ['video/webm', 'audio/webm'],
     'mp4' => ['video/mp4', 'audio/mp4'],
+    'ogg named application/ogg' => ['application/ogg', 'audio/ogg'],
     'real audio unchanged' => ['audio/ogg', 'audio/ogg'],
 ]);
 
@@ -425,6 +426,9 @@ test('audio uploads, browser recordings included, are of kind audio and named af
     'safari recording' => ['video/mp4', 'voice-20261202-1830.m4a', 'voice-20261202-1830.m4a'],
     'mp4' => ['video/mp4', 'clip.mp4', 'clip.mp4'],
     'chrome recording' => ['video/webm', 'voice-20261202-1830.webm', 'voice-20261202-1830.webm'],
+    'ogg named application/ogg' => ['application/ogg', 'note', 'note.ogg'],
+    'm4a named audio/mp4' => ['audio/mp4', 'note', 'note.m4a'],
+    'webm named audio/webm' => ['audio/webm', 'voice', 'voice.webm'],
 ]);
 
 // --- Orphans --------------------------------------------------------------------------

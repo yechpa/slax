@@ -252,6 +252,7 @@
 
   .segmented__options {
     display: inline-flex;
+    flex-wrap: wrap;
     border: var(--border-width) solid var(--color-control-border);
     border-radius: var(--radius-1);
   }
@@ -371,7 +372,7 @@
     padding: var(--space-4) var(--space-2) var(--space-4);
     overflow-y: auto;
     overscroll-behavior-y: contain;
-    background: var(--color-surface);
+    background: var(--flag) top / 100% var(--flag-size) no-repeat, var(--color-surface);
     border-inline-end: var(--border-width) var(--rule-style) var(--color-border);
   }
 
@@ -1144,7 +1145,7 @@
     padding-block-start: var(--header-safe-top);
     padding-inline: var(--space-4);
     border-block-end: var(--border-width) var(--rule-style) var(--color-border);
-    background: var(--color-surface);
+    background: var(--flag) bottom / 100% var(--flag-size) no-repeat, var(--color-surface);
   }
 
   .channel-header__title {

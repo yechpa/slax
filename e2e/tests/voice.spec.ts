@@ -48,6 +48,8 @@ test('a voice message is recorded, sent, and plays from the files host', async (
         element.load()
       }),
   )
+  // Finite: the length is written into the WebM at the end of the recording (lib/webmDuration.ts).
+  expect(Number.isFinite(duration)).toBe(true)
   expect(duration).toBeGreaterThan(0)
   expect(violations).toEqual([])
 })

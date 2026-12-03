@@ -55,7 +55,7 @@ flowchart LR
 
 | Component | What it does | Image |
 |---|---|---|
-| SPA | Preact + TypeScript, plain modern CSS (logical properties, `@layer`, container queries), two themes, three languages; installable (manifest, a service worker that serves the public shell only) | built into `slax-web` |
+| SPA | Preact + TypeScript, plain modern CSS (logical properties, `@layer`, container queries), five themes, three languages; installable (manifest, a service worker that serves the public shell only) | built into `slax-web` |
 | nginx | Serves the SPA, sets the CSP and the other headers, routes `/api`, `/auth`, `/sanctum`, `/broadcasting` to PHP-FPM on the pod's loopback (never stored by the browser: `no-store`) and `/app` to Reverb; `/apps` (Reverb's HTTP API) is never public; `/sw.js` always revalidated | `ghcr.io/yechpa/slax-web` |
 | Laravel API | Accounts, channels, messages, threads, reactions, files, presence, task lists, moderation, audit log, channel authorization | `ghcr.io/yechpa/slax-app` |
 | Reverb | Laravel's WebSocket server (Pusher protocol); presence channel for the workspace, private channel per conversation | `slax-app` |

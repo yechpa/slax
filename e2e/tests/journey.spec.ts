@@ -12,7 +12,7 @@ import { LOCALES, THEMES, dirOf, plural, t, type Locale, type Theme } from '../s
 
 /** What another language and theme look like, for the switchers at the end. */
 const otherLocale: Record<Locale, Locale> = { en: 'he', he: 'fr', fr: 'en' }
-const otherTheme: Record<Theme, Theme> = { console: 'listing', listing: 'console' }
+const otherTheme: Record<Theme, Theme> = { console: 'listing', listing: 'tricolore', tricolore: 'tekhelet', tekhelet: 'reggae', reggae: 'console' }
 
 /** Names in the page's own script: a Hebrew name in Hebrew, to exercise bidi along the way. */
 const names: Record<Locale, string> = { en: 'Ada', he: 'נועה', fr: 'Aurélie' }

@@ -8,6 +8,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { t } from '../i18n/index.ts'
 import { MAX_RECORDING_MS, canRecord, extensionFor, pickMime, voiceFileName } from '../lib/recorder.ts'
+import { withWebmDuration } from '../lib/webmDuration.ts'
 import { showToast } from '../store/ui.ts'
 import { Button } from './ui/Button.tsx'
 
@@ -89,18 +90,24 @@ export function VoiceRecorder({ onRecorded }: Props) {
       recorder.ondataavailable = (event) => {
         if (event.data.size > 0) current.chunks.push(event.data)
       }
-      recorder.onstop = () => {
+      recorder.onstop = async () => {
+        const length = Date.now() - current.startedAt
         release(current)
         setRecording(false)
         if (!current.keep || current.chunks.length === 0) return
-        const type = (recorder.mimeType || mime || 'audio/webm').split(';')[0]
-        delivered.current(new File(current.chunks, voiceFileName(new Date(), extensionFor(type)), { type }))
+        const type = (recorder.mimeType || mime || 'audio/webm').split(';')[0]!
+        const recorded = new Blob(current.chunks, { type })
+        // WebM is recorded with no length: written in, so the player shows it and can seek.
+        const sound = type === 'audio/webm' ? await withWebmDuration(recorded, length) : recorded
+        delivered.current(new File([sound], voiceFileName(new Date(), extensionFor(type)), { type }))
       }
       session.current = current
       recorder.start()
       setElapsed(0)
       setRecording(true)
     } catch {
+      // A recorder that would not start: forgotten, so the button can try again.
+      session.current = null
       for (const track of stream.getTracks()) track.stop()
       showToast({ tone: 'error', text: t('error.micFailed'), key: 'mic' })
     } finally {

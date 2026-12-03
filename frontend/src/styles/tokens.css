@@ -74,6 +74,10 @@
        the footers take the bottom one unless the keyboard covers the home indicator. */
     --header-safe-top: var(--safe-top);
     --footer-safe-bottom: var(--safe-bottom);
+
+    /* A flag's stripe along the header and the top of the sidebar: none but in the flag themes. */
+    --flag: none;
+    --flag-size: 0px;
   }
 
   :root[dir='rtl'] {
@@ -188,5 +192,155 @@
     );
     /* Tractor-feed sprocket holes, mirrored on both edges (so direction-agnostic). */
     --paper-holes: radial-gradient(circle, var(--color-hole) 0.25rem, var(--color-border) 0.27rem, transparent 0.32rem);
+  }
+
+  /* Tricolore: France. Navy ink on white, French blue, red for danger and focus; a blue-white-red stripe. */
+  :root[data-theme='tricolore'] {
+    color-scheme: light;
+
+    --color-bg: #fbfcfe;
+    --color-band-a: #fbfcfe;
+    --color-band-b: #fbfcfe;
+    --color-surface: #eef2fa;
+    --color-raised: #ffffff;
+    --color-hover: #e4eaf6;
+    --color-selected-bg: #002f6c;
+    --color-selected-fg: #ffffff;
+
+    --color-text: #0b1a33;
+    --color-text-dim: #2c3e5c;
+    --color-muted: #46577a;
+    --color-accent: #0047a0;
+    --color-accent-strong: #003580;
+    --color-accent-ink: #ffffff;
+    --color-link: #0047a0;
+    --color-warn: #7a4f00;
+    --color-danger: #c8102e;
+    --color-danger-ink: #ffffff;
+    --color-mention-bg: #fde4e7;
+    --color-mention-fg: #8a0f22;
+
+    --color-border: #b9c5dd;
+    --color-border-strong: #8193b8;
+    --color-control-border: #66779a;
+    --color-focus: #c8102e;
+    --color-shadow: #c9d3e6;
+    --color-hole: #e1e7f2;
+
+    --user-1: #075985;
+    --user-2: #86198f;
+    --user-3: #9a3412;
+    --user-4: #3730a3;
+    --user-5: #115e59;
+    --user-6: #9f1239;
+
+    --rule-style: solid;
+    --glow: none;
+    --glow-soft: none;
+    --scanlines: none;
+    --paper: none;
+    --paper-holes: none;
+    --flag: linear-gradient(to right, #0055a4 0 33.34%, #ffffff 33.34% 66.67%, #ef4135 66.67%);
+    --flag-size: 4px;
+  }
+
+  /* Tekhelet: Israel. Flag blue on white, with the flag's two blue bands as a stripe. */
+  :root[data-theme='tekhelet'] {
+    color-scheme: light;
+
+    --color-bg: #fbfdff;
+    --color-band-a: #fbfdff;
+    --color-band-b: #fbfdff;
+    --color-surface: #edf3fc;
+    --color-raised: #ffffff;
+    --color-hover: #e0eafa;
+    --color-selected-bg: #0038b8;
+    --color-selected-fg: #ffffff;
+
+    --color-text: #071a3d;
+    --color-text-dim: #23406e;
+    --color-muted: #3d5784;
+    --color-accent: #0038b8;
+    --color-accent-strong: #002a8a;
+    --color-accent-ink: #ffffff;
+    --color-link: #0038b8;
+    --color-warn: #7a4f00;
+    --color-danger: #b4231b;
+    --color-danger-ink: #ffffff;
+    --color-mention-bg: #d6e4fb;
+    --color-mention-fg: #00256f;
+
+    --color-border: #a9bfe2;
+    --color-border-strong: #7290c4;
+    --color-control-border: #5b79ab;
+    --color-focus: #0038b8;
+    --color-shadow: #c3d3ee;
+    --color-hole: #dde7f7;
+
+    --user-1: #075985;
+    --user-2: #86198f;
+    --user-3: #9a3412;
+    --user-4: #3730a3;
+    --user-5: #115e59;
+    --user-6: #9f1239;
+
+    --rule-style: solid;
+    --glow: none;
+    --glow-soft: none;
+    --scanlines: none;
+    --paper: none;
+    --paper-holes: none;
+    --flag: linear-gradient(to bottom, #0038b8 0 2px, #ffffff 2px 5px, #0038b8 5px 7px);
+    --flag-size: 7px;
+  }
+
+  /* Reggae: gold on warm black, green links, red danger; a red-gold-green stripe and a gold glow. */
+  :root[data-theme='reggae'] {
+    color-scheme: dark;
+
+    --color-bg: #0d0b08;
+    --color-band-a: #0d0b08;
+    --color-band-b: #0d0b08;
+    --color-surface: #15120c;
+    --color-raised: #1c1810;
+    --color-hover: #1a160e;
+    --color-selected-bg: #143220;
+    --color-selected-fg: #fcd116;
+
+    --color-text: #f3ecd9;
+    --color-text-dim: #cbbf9f;
+    --color-muted: #a99b79;
+    --color-accent: #fcd116;
+    --color-accent-strong: #ffe066;
+    --color-accent-ink: #1a1400;
+    --color-link: #4fd17a;
+    --color-warn: #ffb347;
+    --color-danger: #ff6257;
+    --color-danger-ink: #1a0505;
+    --color-mention-bg: #2a240b;
+    --color-mention-fg: #ffe066;
+
+    --color-border: #2e2716;
+    --color-border-strong: #4a3f22;
+    --color-control-border: #8a7a4e;
+    --color-focus: #fcd116;
+    --color-shadow: #000000;
+    --color-hole: #0d0b08;
+
+    --user-1: #7dd3fc;
+    --user-2: #f0abfc;
+    --user-3: #fdba74;
+    --user-4: #a5b4fc;
+    --user-5: #5eead4;
+    --user-6: #fca5a5;
+
+    --rule-style: solid;
+    --glow: 0 0 0.6rem rgb(252 209 22 / 0.4);
+    --glow-soft: 0 0 0.9rem rgb(252 209 22 / 0.15);
+    --scanlines: none;
+    --paper: none;
+    --paper-holes: none;
+    --flag: linear-gradient(to right, #e4252c 0 33.34%, #fcd116 33.34% 66.67%, #2d9b45 66.67%);
+    --flag-size: 4px;
   }
 }
