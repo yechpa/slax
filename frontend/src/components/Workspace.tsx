@@ -31,6 +31,7 @@ import { connection, everConnected, navOpen, openDialog, realtimeDown } from '..
 import { Button } from './ui/Button.tsx'
 import { EmptyState } from './ui/EmptyState.tsx'
 import { Admin } from './Admin.tsx'
+import { Settings } from './Settings.tsx'
 import { BrowseChannelsDialog } from './BrowseChannelsDialog.tsx'
 import { ChannelView } from './ChannelView.tsx'
 import { ChatContext } from './chatContext.ts'
@@ -190,6 +191,7 @@ function Shell({ loadFailed, onRetryLoad }: { loadFailed: boolean; onRetryLoad: 
   const current = route.value
   const currentId = current.name === 'channel' ? current.id : null
   const adminPage = current.name === 'admin'
+  const settingsPage = current.name === 'settings'
   const tasksView = current.name === 'tasks' ? current.view : null
   const threadId = current.name === 'channel' ? current.thread : null
   const channel = currentId === null ? undefined : channelById.value.get(currentId)
@@ -203,7 +205,7 @@ function Shell({ loadFailed, onRetryLoad }: { loadFailed: boolean; onRetryLoad: 
 
   // "/" (or an unknown path) opens a channel as soon as the list is known.
   useEffect(() => {
-    if (current.name === 'channel' || current.name === 'admin' || current.name === 'tasks' || !channelsLoaded.value) return
+    if (current.name === 'channel' || current.name === 'admin' || current.name === 'settings' || current.name === 'tasks' || !channelsLoaded.value) return
     const id = defaultChannelId()
     if (id !== null) navigate(channelPath(id), { replace: true })
   }, [current, channelsLoaded.value])
@@ -241,6 +243,8 @@ function Shell({ loadFailed, onRetryLoad }: { loadFailed: boolean; onRetryLoad: 
   let main
   if (adminPage) {
     main = <Admin navOpen={open} onToggleNav={toggle} toggleRef={toggleRef} />
+  } else if (settingsPage) {
+    main = <Settings navOpen={open} onToggleNav={toggle} toggleRef={toggleRef} />
   } else if (tasksView) {
     main = <TasksPage view={tasksView} navOpen={open} onToggleNav={toggle} toggleRef={toggleRef} />
   } else if (channel) {

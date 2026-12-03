@@ -71,8 +71,8 @@ function routes(me: Me, extra: Record<string, FakeHandler> = {}): Record<string,
 
 const adminCalls = (mounted: Mounted) => mounted.server.calls.filter((c) => c.path.startsWith('/api/v1/admin'))
 
-async function openUserMenu(host: HTMLElement): Promise<void> {
-  host.querySelector<HTMLButtonElement>('.user-menu__toggle')!.click()
+async function openSettings(host: HTMLElement): Promise<void> {
+  host.querySelector<HTMLAnchorElement>('.user-menu__settings')!.click()
   await settle()
 }
 
@@ -88,14 +88,14 @@ describe('administration', () => {
   it('a non-administrator never sees an admin entry point, and /admin shows nothing of it', async () => {
     app = await mountApp(routes(ME), '/c/7')
 
-    await openUserMenu(app.host)
-    expect(app.host.querySelector('.user-menu__admin')).toBeNull()
-    expect(app.host.textContent).not.toContain('Administration')
-
     // Someone else's message: no moderation in its menu (there is no other item for a non-member either).
     expect(await openMessageMenu(app.host)).toEqual(['Reply in thread', 'Add reaction', 'Copy text'])
     key(document.activeElement!, { key: 'Escape' })
     await settle()
+
+    await openSettings(app.host)
+    expect(app.host.querySelector('.settings__admin')).toBeNull()
+    expect(app.host.textContent).not.toContain('Administration')
 
     // Typing the address: a refusal, and not a single admin call.
     history.pushState(null, '', '/admin')
@@ -106,11 +106,11 @@ describe('administration', () => {
     expect(adminCalls(app)).toEqual([])
   })
 
-  it('an administrator opens the status and the audit log from the account menu', async () => {
+  it('an administrator opens the status and the audit log from the settings page', async () => {
     app = await mountApp(routes(ADMIN), '/c/7')
 
-    await openUserMenu(app.host)
-    const link = app.host.querySelector<HTMLAnchorElement>('.user-menu__admin')!
+    await openSettings(app.host)
+    const link = app.host.querySelector<HTMLAnchorElement>('.settings__admin')!
     expect(link.textContent).toBe('Administration')
     link.click()
     await settle()

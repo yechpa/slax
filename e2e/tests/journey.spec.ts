@@ -131,6 +131,8 @@ for (const locale of LOCALES) {
         await expectLook(page, locale, nextTheme)
         await page.getByRole('radio', { name: t(nextLocale, `locale.${nextLocale}`) }).check()
         await expectLook(page, nextLocale, nextTheme)
+        // Settings is a page: Back returns to the conversation.
+        await page.goBack()
         await expect(page.locator('.shell__footer .composer__hint')).toHaveText(t(nextLocale, 'composer.hint'))
         await expect(page.getByRole('navigation', { name: t(nextLocale, 'nav.label') })).toBeVisible()
         await expect.poll(async () => api(page).get<{ locale: string; theme: string }>('/me')).toMatchObject({ locale: nextLocale, theme: nextTheme })

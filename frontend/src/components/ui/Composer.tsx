@@ -17,6 +17,8 @@ type Props = {
   onSend?: () => void
   /** Shows the "+" attach button when given. */
   onAttach?: () => void
+  /** The voice recorder, beside the attach button. */
+  recorder?: ComponentChildren
   /** File chips waiting to be sent. */
   files?: ComponentChildren
   /** Finished uploads are attached: the text may be empty (a file-only message). */
@@ -129,6 +131,7 @@ export function Composer(props: Props) {
             +
           </Button>
         )}
+        {props.recorder}
         <span class="composer__hint" id={hintId}>
           {t('composer.hint')}
         </span>

@@ -32,10 +32,9 @@ function wakeEverything(): void {
   document.dispatchEvent(new KeyboardEvent('keydown'))
 }
 
+/** Sign out lives on the settings page: the tests open the app there. */
 async function clickSignOut(host: HTMLElement): Promise<void> {
-  host.querySelector<HTMLButtonElement>('.user-menu__toggle')!.click()
-  await settle()
-  host.querySelector<HTMLButtonElement>('.user-menu__signout')!.click()
+  host.querySelector<HTMLButtonElement>('.settings__signout')!.click()
 }
 
 const line = (c: FakeRequest) => `${c.method} ${c.path}`
@@ -49,7 +48,7 @@ describe('sign-out', () => {
         () => logout.promise,
         () => slow?.promise ?? { status: 204 },
       ),
-      '/c/7',
+      '/settings',
     )
     expect(session.value.status).toBe('signed-in')
 
@@ -88,7 +87,7 @@ describe('sign-out', () => {
         () => 'network-error',
         () => (offline ? 'network-error' : { status: 204 }),
       ),
-      '/c/7',
+      '/settings',
     )
     offline = true
     await clickSignOut(app.host)
@@ -97,7 +96,7 @@ describe('sign-out', () => {
     // session cookie is the server's to end.
     expect(session.value.status).toBe('signed-in')
     expect(plain(app.host.querySelector('.toast--error .toast__text')?.textContent)).toBe('Could not sign out. Please try again.')
-    expect(app.host.querySelector<HTMLButtonElement>('.user-menu__signout')!.disabled).toBe(false)
+    expect(app.host.querySelector<HTMLButtonElement>('.settings__signout')!.disabled).toBe(false)
 
     const before = app.server.calls.length
     offline = false
@@ -112,7 +111,7 @@ describe('sign-out', () => {
         () => ({ status: 401, body: { message: 'Unauthenticated.' } }),
         () => ({ status: 204 }),
       ),
-      '/c/7',
+      '/settings',
     )
     await clickSignOut(app.host)
     await settle()

@@ -332,36 +332,51 @@
     border-block-start: var(--border-width) var(--rule-style) var(--color-border);
   }
 
-  .user-menu__panel {
+  .user-menu__settings {
+    display: inline-flex;
+    align-items: center;
+    justify-self: start;
+    min-block-size: var(--control-height);
+    padding-inline: var(--space-2);
+    color: var(--color-link);
+    font-size: var(--text-sm);
+  }
+
+  .user-menu__settings[aria-current='page'] {
+    color: var(--color-text);
+  }
+
+  /* ── Settings (/settings) ────────────────────────────── */
+  .settings-page {
+    min-block-size: 0;
+    overflow: auto;
+    overscroll-behavior-y: contain;
+    padding: var(--space-4) var(--space-4) calc(var(--space-4) + var(--footer-safe-bottom));
+  }
+
+  .settings {
     display: grid;
-    gap: var(--space-3);
-    padding: var(--space-3) var(--space-2);
-    background: var(--color-raised);
-    border: var(--border-width) solid var(--color-border-strong);
-    border-radius: var(--radius-1);
+    gap: var(--space-4);
+    max-inline-size: 32rem;
   }
 
-  .user-menu__panel[hidden] {
-    display: none;
-  }
-
-  .user-menu__who {
+  .settings__who {
     display: grid;
     gap: var(--space-0-5);
     color: var(--color-text-dim);
     font-size: var(--text-xs);
   }
 
-  .user-menu__email {
+  .settings__email {
     color: var(--color-muted);
     overflow-wrap: anywhere;
   }
 
-  .user-menu__signout {
+  .settings__signout {
     justify-self: start;
   }
 
-  /* Installing the app (pwa/InstallPrompt.tsx), in the account menu. */
+  /* Installing the app (pwa/InstallPrompt.tsx), on the settings page. */
   .install {
     display: grid;
     gap: var(--space-1);
@@ -388,7 +403,7 @@
     list-style: decimal;
   }
 
-  /* Notifications on this device (pwa/PushSettings.tsx), in the account menu. */
+  /* Notifications on this device (pwa/PushSettings.tsx), on the settings page. */
   .push {
     display: grid;
     gap: var(--space-1);
@@ -435,13 +450,13 @@
   /* A finger needs 44 px: the switch's whole line, and every button and option of the menu. */
   @media (pointer: coarse) {
     .push__toggle,
-    .user-menu__panel .btn,
-    .user-menu__panel .segmented__option {
+    .settings .btn,
+    .settings .segmented__option {
       min-block-size: 2.75rem;
     }
 
-    .user-menu__panel .btn,
-    .user-menu__panel .segmented__option {
+    .settings .btn,
+    .settings .segmented__option {
       min-inline-size: 2.75rem;
       justify-content: center;
     }
@@ -472,12 +487,6 @@
     white-space: nowrap;
   }
 
-  .user-menu__caret {
-    flex: none;
-    margin-inline-start: auto;
-    color: var(--color-muted);
-    font-size: var(--text-xs);
-  }
 
   /* ── Channel header ──────────────────────────────────── */
   .shell--app .channel-header__title {
@@ -776,7 +785,7 @@
     border-color: var(--color-warn);
   }
 
-  .user-menu__admin {
+  .settings__admin {
     display: inline-flex;
     align-items: center;
     justify-self: start;
@@ -1144,7 +1153,8 @@
     .shell--app .join-bar .btn,
     .shell--app .admin__tab,
     .shell--app .admin .btn,
-    .shell--app .user-menu__admin,
+    .shell--app .user-menu__settings,
+    .shell--app .settings__admin,
     .shell--app .segmented__option,
     .shell--app .jump-pill {
       min-block-size: 2.75rem;

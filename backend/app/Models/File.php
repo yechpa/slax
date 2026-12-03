@@ -41,7 +41,19 @@ class File extends Model
         'application/pdf' => ['pdf'],
         'text/plain' => ['txt'],
         'application/zip' => ['zip'],
+        // Audio. Browser recordings: Chrome and Firefox write WebM, Safari MP4 (sniffed as video/*).
+        'audio/mpeg' => ['mp3'],
+        'audio/ogg' => ['ogg', 'opus'],
+        'audio/x-m4a' => ['m4a'],
+        'video/mp4' => ['m4a', 'mp4'],
+        'video/webm' => ['webm'],
     ];
+
+    /**
+     * Containers played as audio (a recording's may be sniffed as video), and the audio type
+     * they are served with: the download link never opens a video player.
+     */
+    public const AUDIO_TYPES = ['video/mp4' => 'audio/mp4', 'video/webm' => 'audio/webm'];
 
     protected $fillable = ['user_id', 'channel_id', 'message_id', 'storage_key', 'display_name', 'mime', 'size', 'sha256', 'scan_status'];
 
@@ -87,14 +99,21 @@ class File extends Model
         return $this->scan_status === self::STATUS_CLEAN;
     }
 
-    /** image, pdf or other: images and PDFs are shown inline, everything else is downloaded. */
+    /** image, pdf, audio or other: images, PDFs and audio are shown inline, everything else is downloaded. */
     public function kind(): string
     {
         return match (true) {
             str_starts_with($this->mime, 'image/') => 'image',
+            str_starts_with($this->mime, 'audio/'), array_key_exists($this->mime, self::AUDIO_TYPES) => 'audio',
             $this->mime === 'application/pdf' => 'pdf',
             default => 'other',
         };
+    }
+
+    /** The Content-Type a download is served with: the detected type, recordings as audio. */
+    public function servedType(): string
+    {
+        return self::AUDIO_TYPES[$this->mime] ?? $this->mime;
     }
 
     /** RFC 6266 / RFC 5987: the display name survives any character, quotes and semicolons included. */

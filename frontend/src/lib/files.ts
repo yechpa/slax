@@ -11,8 +11,25 @@ export const MAX_FILE_BYTES = 10 * 1024 * 1024
 /** backend Message::MAX_FILES */
 export const MAX_FILES_PER_MESSAGE = 10
 /** backend File::EXTENSIONS */
-export const ALLOWED_EXTENSIONS = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'pdf', 'txt', 'zip'] as const
-const ALLOWED_TYPES = new Set(['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'application/pdf', 'text/plain', 'application/zip', 'application/x-zip-compressed'])
+export const ALLOWED_EXTENSIONS = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'pdf', 'txt', 'zip', 'mp3', 'ogg', 'opus', 'm4a', 'mp4', 'webm'] as const
+/** As browsers report them: audio recordings are audio/webm, audio/ogg or audio/mp4 (the server sniffs some as video/*). */
+const ALLOWED_TYPES = new Set([
+  'image/png',
+  'image/jpeg',
+  'image/gif',
+  'image/webp',
+  'application/pdf',
+  'text/plain',
+  'application/zip',
+  'application/x-zip-compressed',
+  'audio/mpeg',
+  'audio/ogg',
+  'audio/mp4',
+  'audio/x-m4a',
+  'audio/webm',
+  'video/mp4',
+  'video/webm',
+])
 
 /** For the file picker: what the dialog offers by default. */
 export const ACCEPT = ALLOWED_EXTENSIONS.map((ext) => `.${ext}`).join(',')

@@ -46,7 +46,7 @@ class FileController extends Controller
             $file->storage_key,
             now()->addSeconds(self::DOWNLOAD_URL_TTL_SECONDS),
             [
-                'ResponseContentType' => $file->mime,
+                'ResponseContentType' => $file->servedType(),
                 'ResponseContentDisposition' => $file->contentDisposition(),
             ],
         );

@@ -39,11 +39,11 @@ test('without VAPID keys push is off: no switch, the endpoints say so, and messa
     expect(key.status()).toBe(404)
     expect(await key.json()).toEqual({ error: 'push_disabled' })
 
-    // The account menu has no notifications section.
+    // The settings page has no notifications section.
     const view = ui(alice)
     await view.userMenu.click()
-    await expect(alice.page.locator('.user-menu__panel')).toBeVisible()
-    await expect(alice.page.locator('.user-menu__signout')).toBeVisible()
+    await expect(alice.page.locator('.settings')).toBeVisible()
+    await expect(alice.page.locator('.settings__signout')).toBeVisible()
     await expect(alice.page.locator('.push')).toHaveCount(0)
     await expect(alice.page.getByText(t('en', 'push.toggle'))).toHaveCount(0)
     await alice.page.keyboard.press('Escape')
@@ -149,7 +149,7 @@ test('with a server key, the switch appears; on subscribes this device, sign-out
     await page.getByRole('button', { name: t('en', 'push.test') }).click()
     await expect(view.toasts).toContainText(t('en', 'push.testSent'))
 
-    await page.locator('.user-menu__signout').click()
+    await page.locator('.settings__signout').click()
     await expect(page.getByRole('button', { name: t('en', 'auth.google') })).toBeVisible()
     const order = calls.filter((c) => c.path === '/api/v1/auth/logout' || c.method === 'DELETE').map((c) => `${c.method} ${c.path}`)
     expect(order).toEqual(['DELETE /api/v1/push/subscriptions', 'POST /api/v1/auth/logout'])

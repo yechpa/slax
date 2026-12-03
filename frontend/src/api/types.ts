@@ -60,7 +60,7 @@ export interface FileInfo {
   name: string
   mime: string
   size: number
-  /** image, pdf or other. */
+  /** image, pdf, audio or other. */
   kind: string
   /** Same-origin; redirects to a short-lived URL of the object. */
   download_url: string

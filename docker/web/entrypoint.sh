@@ -6,7 +6,8 @@
 #
 #   SLAX_PUBLIC_URL        required  https://dev.slax.yechpa.com (scheme and host, no path)
 #   SLAX_FILES_ORIGIN      optional  where file previews are loaded from (presigned URLs),
-#                                    added to img-src, e.g. https://files.slax.yechpa.com
+#                                    added to img-src and media-src (audio), e.g.
+#                                    https://files.slax.yechpa.com
 #   SLAX_TURNSTILE_ORIGIN  optional  Cloudflare Turnstile (script-src, frame-src);
 #                                    default https://challenges.cloudflare.com, "none" drops it
 #   SLAX_PHP_UPSTREAM      optional  PHP-FPM, default 127.0.0.1:9000 (same pod)
@@ -58,7 +59,7 @@ public_host="${SLAX_PUBLIC_URL#*://}"
 
 mkdir -p /tmp/nginx/conf.d /tmp/nginx/html
 
-# Content-Security-Policy: same origin for everything, except file previews (the files
+# Content-Security-Policy: same origin for everything, except file previews and audio (the files
 # host), Turnstile's script and frame, and the WebSocket (ws/wss of this same host). No
 # inline script or style anywhere. Workers (the service worker) and the manifest: this
 # origin only (worker-src would otherwise fall back to script-src, Turnstile included).
@@ -79,7 +80,7 @@ else
     upgrade=""
     fastcgi_https=""
 fi
-csp="default-src 'self'; script-src 'self'${turnstile}; style-src 'self'; img-src 'self' data:${files}; font-src 'self'; connect-src 'self' ${websocket}; frame-src ${frames}; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'; worker-src 'self'; manifest-src 'self'${upgrade}"
+csp="default-src 'self'; script-src 'self'${turnstile}; style-src 'self'; img-src 'self' data:${files}; media-src 'self'${files}; font-src 'self'; connect-src 'self' ${websocket}; frame-src ${frames}; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'; worker-src 'self'; manifest-src 'self'${upgrade}"
 
 {
     echo "add_header Content-Security-Policy \"$csp\" always;"
@@ -87,7 +88,7 @@ csp="default-src 'self'; script-src 'self'${turnstile}; style-src 'self'; img-sr
     echo 'add_header X-Frame-Options "DENY" always;'
     # Empty (so not added) when the upstream response has its own (nginx.conf's map).
     echo 'add_header Referrer-Policy $slax_referrer_policy always;'
-    echo 'add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()" always;'
+    echo 'add_header Permissions-Policy "camera=(), microphone=(self), geolocation=(), payment=(), usb=(), browsing-topics=()" always;'
     echo 'add_header Cross-Origin-Opener-Policy "same-origin" always;'
     if [ "$SLAX_HSTS_MAX_AGE" -gt 0 ]; then
         echo "add_header Strict-Transport-Security \"max-age=$SLAX_HSTS_MAX_AGE; includeSubDomains\" always;"

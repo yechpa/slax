@@ -20,3 +20,11 @@ describe('tasks routes', () => {
     expect(tasksPath({ kind: 'inbox' })).toBe('/tasks/inbox')
   })
 })
+
+describe('settings route', () => {
+  it('parseRoute maps /settings and /settings/', () => {
+    expect(parseRoute('/settings')).toEqual({ name: 'settings' })
+    expect(parseRoute('/settings/')).toEqual({ name: 'settings' })
+    expect(parseRoute('/settings/x').name).toBe('unknown')
+  })
+})

@@ -1,5 +1,5 @@
 /**
- * The composer of a channel or of a thread: text (a draft per place), files (picked,
+ * The composer of a channel or of a thread: text (a draft per place), files (picked, recorded,
  * pasted or dropped: checked, then uploaded with their progress), typing whispers, and
  * the optimistic send. A message may be files only, as the server allows.
  */
@@ -18,6 +18,7 @@ import { rememberPeople } from '../store/people.ts'
 import { drafts, showToast } from '../store/ui.ts'
 import { Composer } from './ui/Composer.tsx'
 import { FileChip } from './ui/FileChip.tsx'
+import { VoiceRecorder } from './VoiceRecorder.tsx'
 import { uploadErrorText } from '../lib/files.ts'
 import { useChat } from './chatContext.ts'
 import type { MentionSource } from './ui/useMentionMenu.ts'
@@ -139,6 +140,7 @@ export function ChatComposer({ channel, label, parentId = null, onSent }: Props)
         onInput={onInput}
         onSend={send}
         onAttach={() => picker.current?.click()}
+        recorder={<VoiceRecorder key={key} onRecorded={(file) => addFiles(chat, channel.id, parentId, [file])} />}
         hasFiles={ready}
         busy={busy}
         onPaste={onPaste}

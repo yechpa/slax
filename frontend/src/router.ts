@@ -8,6 +8,7 @@
  *   /tasks/l/:id  one of my task lists
  *   /tasks/u/:id  a colleague's task page
  *   /admin        administration (administrators only; the server checks every call)
+ *   /settings     my settings: language, theme, notifications, sign out
  *   /privacy, /terms  the public legal pages (shown to everyone, signed in or not)
  * Anything else is `unknown` (shown as home). Same-origin links are intercepted
  * by `interceptLinks`, so plain <a href="/c/12"> elements navigate without a reload.
@@ -22,10 +23,12 @@ export type Route =
   | { name: 'channel'; id: number; thread: number | null }
   | { name: 'tasks'; view: TasksView }
   | { name: 'admin' }
+  | { name: 'settings' }
   | { name: 'legal'; page: 'privacy' | 'terms' }
   | { name: 'unknown' }
 
 export const ADMIN_PATH = '/admin'
+export const SETTINGS_PATH = '/settings'
 const ID = '([1-9][0-9]{0,15})'
 const CHANNEL = new RegExp(`^/c/${ID}(?:/t/${ID})?/?$`)
 const TASKS = new RegExp(`^/tasks(?:/(inbox|by-me)|/(l|u)/${ID})?/?$`)
@@ -33,6 +36,7 @@ const TASKS = new RegExp(`^/tasks(?:/(inbox|by-me)|/(l|u)/${ID})?/?$`)
 export function parseRoute(pathname: string): Route {
   if (pathname === '/' || pathname === '') return { name: 'home' }
   if (pathname === ADMIN_PATH || pathname === `${ADMIN_PATH}/`) return { name: 'admin' }
+  if (pathname === SETTINGS_PATH || pathname === `${SETTINGS_PATH}/`) return { name: 'settings' }
   const legal = /^\/(privacy|terms)\/?$/.exec(pathname)
   if (legal) return { name: 'legal', page: legal[1] as 'privacy' | 'terms' }
   const tasks = TASKS.exec(pathname)

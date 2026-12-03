@@ -14,6 +14,7 @@ const PRODUCTION_CSP = [
   "script-src 'self' https://challenges.cloudflare.com",
   "style-src 'self'",
   "img-src 'self' data: http://minio:9000",
+  "media-src 'self' http://minio:9000",
   "font-src 'self'",
   "connect-src 'self' ws://localhost",
   'frame-src https://challenges.cloudflare.com',
@@ -283,15 +284,13 @@ for (const locale of ['en', 'he'] satisfies Locale[]) {
         const navToggle = page.locator('.channel-header__nav')
         const drawer = await navToggle.isVisible()
         if (drawer) await navToggle.click()
+        // The name opens the settings page (and closes the drawer); Back returns to the conversation.
         await view.userMenu.click()
         await page.getByRole('button', { name: t(locale, 'action.signOut') }).click()
         const toast = view.toasts.locator('.toast')
         await expect(toast).toContainText(t(locale, 'error.signOutFailed'))
-        await page.keyboard.press('Escape')
-        if (drawer) {
-          await page.keyboard.press('Escape')
-          await expect(navToggle).toHaveAttribute('aria-expanded', 'false')
-        }
+        await page.goBack()
+        if (drawer) await expect(navToggle).toHaveAttribute('aria-expanded', 'false')
         await expect(toast).toBeInViewport({ ratio: 1 })
         for (const element of [reload, connection, sendButton, view.composer]) {
           expect(overlap(await toast.boundingBox(), await element.boundingBox())).toBe(false)

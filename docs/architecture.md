@@ -129,7 +129,7 @@ on 50 sockets, with nothing lost or doubled ([load-test-results.md](load-test-re
    to the message that is sent with it.
 4. Download: `GET /api/v1/files/{id}/download` checks that the user may read the channel,
    then redirects to a short-lived presigned URL **on the bucket's own host** with the
-   stored type and the disposition forced (`attachment` except images and PDFs). The bytes
+   stored type and the disposition forced (`attachment` except images, PDFs and audio). The bytes
    never go through PHP, and a file never runs on the application's origin.
 
 ### Presence and typing
