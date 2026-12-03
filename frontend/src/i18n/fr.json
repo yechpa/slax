@@ -122,7 +122,6 @@
   "composer.over": { "one": "{count} caractère en trop", "other": "{count} caractères en trop" },
   "action.discard": "Abandonner",
   "action.signOut": "Se déconnecter",
-  "user.menu": "Compte et réglages",
   "user.signedInAs": "Connecté en tant que {name}",
   "settings.link": "Configuration",
   "settings.title": "Configuration",

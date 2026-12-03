@@ -72,7 +72,7 @@ function routes(me: Me, extra: Record<string, FakeHandler> = {}): Record<string,
 const adminCalls = (mounted: Mounted) => mounted.server.calls.filter((c) => c.path.startsWith('/api/v1/admin'))
 
 async function openSettings(host: HTMLElement): Promise<void> {
-  host.querySelector<HTMLAnchorElement>('.user-menu__settings')!.click()
+  host.querySelector<HTMLAnchorElement>('.user-menu a')!.click()
   await settle()
 }
 

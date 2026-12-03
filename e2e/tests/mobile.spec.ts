@@ -173,6 +173,7 @@ test('the main controls are at least 44 x 44 px, the way to a message’s action
     await measure('channel details', view.header.locator('.channel-header__details'))
     await measure('attach', page.locator('.shell__footer').getByRole('button', { name: t('en', 'composer.attach') }))
     await measure('send', page.locator('.shell__footer').getByRole('button', { name: t('en', 'action.send') }))
+    await measure('record', page.locator('.shell__footer').getByRole('button', { name: t('en', 'composer.record') }))
     await measure('message actions', moreButton(person, view.sent(last)))
 
     await moreButton(person, view.sent(last)).tap()

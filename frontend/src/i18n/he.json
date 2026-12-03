@@ -122,7 +122,6 @@
   "composer.over": { "one": "תו אחד מעבר למגבלה", "two": "שני תווים מעבר למגבלה", "other": "{count} תווים מעבר למגבלה" },
   "action.discard": "הסרה",
   "action.signOut": "התנתקות",
-  "user.menu": "חשבון והגדרות",
   "user.signedInAs": "מחובר/ת בתור {name}",
   "settings.link": "הגדרות",
   "settings.title": "הגדרות",

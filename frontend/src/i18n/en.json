@@ -122,7 +122,6 @@
   "composer.over": { "one": "{count} character too many", "other": "{count} characters too many" },
   "action.discard": "Discard",
   "action.signOut": "Sign out",
-  "user.menu": "Account and settings",
   "user.signedInAs": "Signed in as {name}",
   "settings.link": "Settings",
   "settings.title": "Settings",

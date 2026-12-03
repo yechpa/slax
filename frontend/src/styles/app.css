@@ -333,17 +333,18 @@
   }
 
   .user-menu__settings {
-    display: inline-flex;
-    align-items: center;
-    justify-self: start;
-    min-block-size: var(--control-height);
-    padding-inline: var(--space-2);
     color: var(--color-link);
-    font-size: var(--text-sm);
   }
 
-  .user-menu__settings[aria-current='page'] {
+  .user-menu__toggle[aria-current='page'] .user-menu__settings {
     color: var(--color-text);
+  }
+
+  .user-menu__who {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-inline-size: 0;
   }
 
   /* ── Settings (/settings) ────────────────────────────── */
@@ -463,12 +464,11 @@
   }
 
   .user-menu__toggle {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
+    display: grid;
+    gap: var(--space-1);
     inline-size: 100%;
     min-block-size: var(--control-height);
-    padding-inline: var(--space-2);
+    padding: var(--space-1) var(--space-2);
     border-radius: var(--radius-1);
     color: var(--color-text);
     font-size: var(--text-sm);
@@ -1153,7 +1153,6 @@
     .shell--app .join-bar .btn,
     .shell--app .admin__tab,
     .shell--app .admin .btn,
-    .shell--app .user-menu__settings,
     .shell--app .settings__admin,
     .shell--app .segmented__option,
     .shell--app .jump-pill {
@@ -1162,6 +1161,11 @@
 
     .shell--app .composer .btn--icon {
       inline-size: 2.75rem;
+    }
+
+    /* [+], [●] and the recording's ■: a whole fingertip wide too. */
+    .shell--app .composer .btn {
+      min-inline-size: 2.75rem;
     }
 
     .channel-header__topic {
