@@ -31,6 +31,10 @@ ALLOWED_TYPES: dict[str, tuple[str, ...]] = {
     "audio/x-m4a": ("m4a",),
     "video/mp4": ("m4a", "mp4"),
     "video/webm": ("webm",),
+    # The same audio as other libmagic versions name it.
+    "application/ogg": ("ogg", "opus"),
+    "audio/mp4": ("m4a", "mp4"),
+    "audio/webm": ("webm",),
 }
 # Extension -> the detected types it may name (.m4a: AAC audio or an MP4 recording).
 TYPES_OF_EXTENSION: dict[str, set[str]] = {}

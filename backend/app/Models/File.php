@@ -47,13 +47,17 @@ class File extends Model
         'audio/x-m4a' => ['m4a'],
         'video/mp4' => ['m4a', 'mp4'],
         'video/webm' => ['webm'],
+        // The same audio as other libmagic versions name it.
+        'application/ogg' => ['ogg', 'opus'],
+        'audio/mp4' => ['m4a', 'mp4'],
+        'audio/webm' => ['webm'],
     ];
 
     /**
      * Containers played as audio (a recording's may be sniffed as video), and the audio type
      * they are served with: the download link never opens a video player.
      */
-    public const AUDIO_TYPES = ['video/mp4' => 'audio/mp4', 'video/webm' => 'audio/webm'];
+    public const AUDIO_TYPES = ['video/mp4' => 'audio/mp4', 'video/webm' => 'audio/webm', 'application/ogg' => 'audio/ogg'];
 
     protected $fillable = ['user_id', 'channel_id', 'message_id', 'storage_key', 'display_name', 'mime', 'size', 'sha256', 'scan_status'];
 

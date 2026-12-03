@@ -9,7 +9,7 @@ import samples
 from fastapi.testclient import TestClient
 
 from app.main import app
-from app.validation import MAX_FILE_BYTES
+from app.validation import MAX_FILE_BYTES, check
 
 client = TestClient(app)
 
@@ -262,3 +262,18 @@ def test_accepts_audio(data, filename, mime):
 
 def test_rejects_audio_extension_on_an_image():
     assert_rejected(scan(samples.png(), "note.mp3"), "extension_mismatch")
+
+
+@pytest.mark.parametrize(
+    ("mime", "filename"),
+    [
+        ("application/ogg", "note.ogg"),
+        ("application/ogg", "note.opus"),
+        ("audio/mp4", "note.m4a"),
+        ("audio/webm", "voice.webm"),
+    ],
+    ids=["ogg-as-application", "opus-as-application", "m4a-as-audio-mp4", "webm-as-audio"],
+)
+def test_accepts_audio_as_other_libmagic_versions_name_it(mime, filename):
+    # Older or newer libmagic name the same audio differently: each still passes.
+    check(io.BytesIO(b"sound"), 5, filename, mime)
