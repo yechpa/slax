@@ -72,7 +72,13 @@ export function Popover({ anchor, onClose, children, class: extra }: Props) {
   })
 
   useLayoutEffect(() => {
-    if (place.current()) setPlaced(true)
+    const el = panel.current
+    if (!el || !place.current()) return
+    // Shown and focused now, before paint, not at the next render or after it: a key pressed
+    // as soon as it shows (Escape) reaches it. Hidden, it could not take focus.
+    el.classList.add('popover--placed')
+    if (!el.contains(document.activeElement)) el.querySelector<HTMLElement>('[data-autofocus]')?.focus()
+    setPlaced(true)
   }, [anchor])
 
   useEffect(() => {

@@ -31,6 +31,24 @@ function button(parent: HTMLElement, top: () => number): HTMLButtonElement {
 }
 
 describe('Popover', () => {
+  it('shows itself and gives focus to its [data-autofocus] at once, not after paint (a key pressed then reaches it)', () => {
+    const anchor = createRef<HTMLElement>()
+    anchor.current = button(page, () => 100)
+    anchor.current.focus()
+    const shownAtFocus: boolean[] = []
+    host.addEventListener('focusin', () => shownAtFocus.push(host.querySelector('.popover')!.classList.contains('popover--placed')))
+    // No flush: what render() alone did, before any after-paint effect.
+    render(
+      <Popover anchor={anchor} onClose={vi.fn()}>
+        <button data-autofocus>first</button>
+      </Popover>,
+      host,
+    )
+    expect(document.activeElement?.textContent).toBe('first')
+    // Never focused while hidden (visibility: hidden would refuse it in a browser).
+    expect(shownAtFocus).toEqual([true])
+  })
+
   it('is placed against its current anchor when the anchor changes', async () => {
     const first = createRef<HTMLElement>()
     const second = createRef<HTMLElement>()
