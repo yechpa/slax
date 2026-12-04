@@ -57,6 +57,7 @@ export function EmojiPicker({ onPick }: Props) {
           type="button"
           class="emoji-picker__item"
           tabIndex={index === active ? 0 : -1}
+          data-autofocus={index === active ? true : undefined}
           onClick={() => onPick(emoji)}
           onFocus={() => setActive(index)}
         >

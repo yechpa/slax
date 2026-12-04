@@ -54,6 +54,21 @@ describe('message actions', () => {
     expect(await openMenu(app.host, 1)).toEqual(['Reply in thread', 'Add reaction', 'Copy text'])
   })
 
+  it('the menu, then the editor, hold focus as soon as they show: a key pressed at once reaches them', async () => {
+    app = await setup()
+    /** Lets Preact render (microtasks) without running its after-paint effects. */
+    const shown = async (selector: string) => {
+      for (let i = 0; i < 20 && !document.querySelector(selector); i++) await Promise.resolve()
+      return document.querySelector(selector)
+    }
+    item(app.host, 0).querySelector<HTMLButtonElement>('.message-actions__more')!.click()
+    expect(await shown('[role="menu"]')).not.toBeNull()
+    expect(document.activeElement?.textContent).toBe('Reply in thread')
+    ;[...document.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')].find((m) => m.textContent === 'Edit')!.click()
+    expect(await shown('.message-editor__input')).not.toBeNull()
+    expect(document.activeElement?.classList.contains('message-editor__input')).toBe(true)
+  })
+
   it('copies a message’s text (a phone selects no text in a message: this is the way)', async () => {
     const writeText = vi.fn(() => Promise.resolve())
     const own = Object.getOwnPropertyDescriptor(navigator, 'clipboard')

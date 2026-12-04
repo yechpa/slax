@@ -134,12 +134,9 @@ export function MessageActions({ canPost, mine, onReply, onReact, onCopy, onEdit
 
 type Item = { label: string; run: () => void; danger?: boolean; replacesMenu?: boolean; key?: string }
 
-/** A menu: focus on its first item, arrows move, Home/End, Tab leaves (and closes it). */
+/** A menu (in a Popover, which focuses its first item), arrows move, Home/End, Tab leaves (and closes it). */
 export function Menu({ items, onDone, onTab }: { items: Item[]; onDone: (item: Item) => void; onTab: () => void }) {
   const list = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    list.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus()
-  }, [])
   const onKeyDown = (event: KeyboardEvent) => {
     const all = [...(list.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])]
     const index = all.indexOf(document.activeElement as HTMLElement)
@@ -155,12 +152,13 @@ export function Menu({ items, onDone, onTab }: { items: Item[]; onDone: (item: I
   }
   return (
     <div class="menu" role="menu" ref={list} onKeyDown={onKeyDown}>
-      {items.map((item) => (
+      {items.map((item, index) => (
         <button
           key={item.key ?? item.label}
           type="button"
           role="menuitem"
           tabIndex={-1}
+          data-autofocus={index === 0 ? true : undefined}
           class={item.danger ? 'menu__item menu__item--danger' : 'menu__item'}
           onClick={() => onDone(item)}
         >

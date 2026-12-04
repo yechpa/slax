@@ -4,7 +4,7 @@
  * the server measures it (trimBody, code points, 1 to 4000). Saving waits for the server
  * (its clock stamps the edit); a refusal is said in a toast and the editor stays open.
  */
-import { useEffect, useId, useRef, useState } from 'preact/hooks'
+import { useId, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { isApiError } from '../api/client.ts'
 import { plural, t } from '../i18n/index.ts'
 import { MAX_BODY, charCount, trimBody } from '../lib/text.ts'
@@ -32,7 +32,8 @@ export function MessageEditor({ messageId, initial, onDone }: Props) {
   const blank = body === ''
   const valid = !blank && remaining >= 0
 
-  useEffect(() => {
+  // At once, not after paint: a key pressed as soon as the editor shows (Escape) reaches it.
+  useLayoutEffect(() => {
     const el = field.current
     if (!el) return
     el.focus()
