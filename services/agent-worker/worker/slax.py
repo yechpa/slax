@@ -5,6 +5,7 @@ import urllib.error
 import urllib.request
 
 TIMEOUT_SECONDS = 10
+USER_AGENT = "slax-agent-worker/1"
 
 
 class AuthError(Exception):
@@ -72,6 +73,7 @@ class Client:
             method="POST",
             headers={
                 "Authorization": f"Bearer {self._token}",
+                "User-Agent": USER_AGENT,
                 "Accept": "application/json",
                 "Content-Type": "application/json",
             },

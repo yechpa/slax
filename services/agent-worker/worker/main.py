@@ -13,6 +13,7 @@ PAUSE_MINUTES = 15
 AUTH_BACKOFF = 60
 RATE_BACKOFF = 30
 NETWORK_BACKOFF = 10
+RETRY_DELAYS = (2, 5, 15)  # seconds before the 2nd, 3rd and 4th attempt to deliver
 MAX_BODY = 4000  # Message::MAX_BODY in the backend
 
 log = logging.getLogger("agent-worker")
@@ -32,7 +33,11 @@ def clip(text: str) -> str:
 
 
 def run_once(
-    cfg: Config, clients: dict[str, slax.Client], state: State | None = None, now=time.monotonic
+    cfg: Config,
+    clients: dict[str, slax.Client],
+    state: State | None = None,
+    now=time.monotonic,
+    sleep=time.sleep,
 ) -> bool:
     """Claim and answer one request from the first environment that has one."""
     state = state or State()
@@ -49,7 +54,7 @@ def run_once(
             request = clients[name].claim()
             if request is None:
                 continue
-            _handle(cfg, clients[name], name, request)
+            _handle(cfg, clients[name], name, request, sleep)
             return True
         except slax.AuthError:
             log.error("env=%s token refused (wrong token or agent banned); backing off 60 s", name)
@@ -66,7 +71,9 @@ def run_once(
     return False
 
 
-def _handle(cfg: Config, client: slax.Client, env: str, request: dict) -> None:
+def _handle(
+    cfg: Config, client: slax.Client, env: str, request: dict, sleep=time.sleep
+) -> None:
     request_id = request["id"]
     log.info("env=%s request=%s claimed kind=%s", env, request_id, request.get("kind"))
 
@@ -87,14 +94,34 @@ def _handle(cfg: Config, client: slax.Client, env: str, request: dict) -> None:
         failure = "error"
 
     try:
+        if failure is None and not _deliver(client.reply, (request_id, text), sleep):
+            log.error("env=%s request=%s reply not delivered; failing it", env, request_id)
+            failure = "error"
         if failure:
-            client.fail(request_id, failure)
-            log.info("env=%s request=%s failed code=%s", env, request_id, failure)
+            if _deliver(client.fail, (request_id, failure), sleep):
+                log.info("env=%s request=%s failed code=%s", env, request_id, failure)
+            else:
+                log.error("env=%s request=%s fail not delivered; giving up", env, request_id)
         else:
-            client.reply(request_id, text)
             log.info("env=%s request=%s replied", env, request_id)
     except slax.Gone:
         log.warning("env=%s request=%s no longer ours; dropped", env, request_id)
+
+
+def _deliver(call, args: tuple, sleep) -> bool:
+    """Call reply/fail, retrying network trouble and rate limits; False once every attempt failed.
+
+    Claude is never run again for this: only the delivery is repeated. Gone and AuthError propagate.
+    """
+    for attempt in range(len(RETRY_DELAYS) + 1):
+        try:
+            call(*args)
+            return True
+        except (slax.NetworkError, slax.RateLimited) as error:
+            log.warning("delivery attempt %d failed (%s)", attempt + 1, type(error).__name__)
+            if attempt < len(RETRY_DELAYS):
+                sleep(RETRY_DELAYS[attempt])
+    return False
 
 
 def loop(cfg: Config, clients: dict[str, slax.Client], sleep=time.sleep) -> None:

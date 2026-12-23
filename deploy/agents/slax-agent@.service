@@ -9,6 +9,7 @@ Wants=network-online.target
 
 [Service]
 Type=simple
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
 WorkingDirectory=%h/slax-agent-worker
 ExecStart=%h/slax-agent-worker/.venv/bin/python -m worker.main --config %h/.slax-agents/%i/worker.toml
 Restart=on-failure

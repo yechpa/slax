@@ -39,3 +39,7 @@ def test_memory_prompt_names_the_real_absolute_path():
     assert "/h/claude-home/projects/*/memory" in system
     assert "/h/claude-home/projects/-claudette/memory/" in system
     assert "$CLAUDE_CONFIG_DIR" not in system
+
+
+def test_general_prompt_asks_for_an_opinion_when_requested():
+    assert "give your opinion when asked" in prompt.GENERAL_SYSTEM.lower()

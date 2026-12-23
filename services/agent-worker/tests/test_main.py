@@ -189,3 +189,69 @@ def test_loop_sleeps_2_5_seconds_when_every_environment_is_idle(make_cfg):
     except StopLoop:
         pass
     assert sleeps == [2.5, 2.5]
+
+
+class FlakyClient(FakeClient):
+    """reply/fail raise the given error for the first N calls, then work."""
+
+    def __init__(self, requests=(), reply_failures=0, fail_failures=0, error=slax.NetworkError("boom")):
+        super().__init__(requests)
+        self.reply_failures, self.fail_failures, self.error = reply_failures, fail_failures, error
+        self.reply_calls = 0
+        self.fail_calls = 0
+
+    def reply(self, request_id, body):
+        self.reply_calls += 1
+        if self.reply_calls <= self.reply_failures:
+            raise self.error
+        super().reply(request_id, body)
+
+    def fail(self, request_id, code):
+        self.fail_calls += 1
+        if self.fail_calls <= self.fail_failures:
+            raise self.error
+        super().fail(request_id, code)
+
+
+def test_reply_retried_after_network_errors_runs_claude_once(make_cfg, mode, monkeypatch):
+    mode("ok")
+    runs = []
+    real_run = claude.run
+    monkeypatch.setattr(claude, "run", lambda *args: runs.append(1) or real_run(*args))
+    client = FlakyClient([request(5)], reply_failures=2)
+    sleeps = []
+    assert main.run_once(make_cfg(), {"dev": client}, sleep=sleeps.append) is True
+    assert client.reply_calls == 3
+    assert client.replies == [(5, "fake reply")]
+    assert client.fails == []
+    assert sleeps == [2, 5]
+    assert len(runs) == 1
+
+
+def test_rate_limited_reply_is_retried_too(make_cfg, mode):
+    mode("ok")
+    client = FlakyClient([request(5)], reply_failures=1, error=slax.RateLimited("429"))
+    main.run_once(make_cfg(), {"dev": client}, sleep=lambda s: None)
+    assert client.replies == [(5, "fake reply")]
+
+
+def test_persistent_reply_failure_gives_up_after_4_attempts_then_fails_with_error(make_cfg, mode):
+    mode("ok")
+    client = FlakyClient([request(5)], reply_failures=99)
+    sleeps = []
+    assert main.run_once(make_cfg(), {"dev": client}, sleep=sleeps.append) is True
+    assert client.reply_calls == 4
+    assert sleeps == [2, 5, 15]
+    assert client.fails == [(5, "error")]
+    assert client.replies == []
+
+
+def test_fail_is_retried_and_gives_up_quietly(make_cfg, mode, caplog):
+    mode("empty")
+    client = FlakyClient([request(5)], fail_failures=99)
+    sleeps = []
+    assert main.run_once(make_cfg(), {"dev": client}, sleep=sleeps.append) is True
+    assert client.fail_calls == 4
+    assert sleeps == [2, 5, 15]
+    assert client.replies == []
+    assert "SECRET BODY" not in caplog.text

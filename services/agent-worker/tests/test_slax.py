@@ -42,3 +42,25 @@ def test_malformed_claim_payload_is_a_network_error(monkeypatch, body):
 def test_reply_404_is_gone(monkeypatch):
     with pytest.raises(slax.Gone):
         client_answering(monkeypatch, 404).reply(1, "x")
+
+
+def test_every_request_sends_the_generic_user_agent(monkeypatch):
+    seen = []
+
+    class Response(io.BytesIO):
+        status = 204
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+    def urlopen(request, timeout):
+        seen.append(request.get_header("User-agent"))
+        return Response()
+
+    monkeypatch.setattr(slax.urllib.request, "urlopen", urlopen)
+    client = slax.Client("https://x.example", "t")
+    client.claim()
+    assert seen == ["slax-agent-worker/1"]

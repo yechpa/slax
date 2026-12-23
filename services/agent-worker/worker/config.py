@@ -32,6 +32,11 @@ def read_secret(path: Path) -> str:
     return value
 
 
+def _expand(command: str) -> str:
+    """"~/.local/bin/claude" works; a bare command name is left to PATH."""
+    return str(Path(command).expanduser()) if command.startswith("~") else command
+
+
 def load(path: str | Path) -> Config:
     with open(path, "rb") as handle:
         raw = tomllib.load(handle)
@@ -54,7 +59,7 @@ def load(path: str | Path) -> Config:
     return Config(
         profile=profile,
         environments=environments,
-        claude_bin=raw.get("claude_bin", "claude"),
+        claude_bin=_expand(raw.get("claude_bin", "claude")),
         oauth_token_file=Path(raw["oauth_token_file"]).expanduser(),
         pause_file=Path(raw["pause_file"]).expanduser(),
         home=Path(raw["home"]).expanduser(),
