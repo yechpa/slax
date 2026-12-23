@@ -13,6 +13,7 @@ from worker.config import Config, read_secret
 MODELS = {"general": "haiku", "claudette": "opus"}
 TIMEOUTS = {"general": 90, "claudette": 300}
 MEMORY_PROJECT = "projects/-claudette/memory"
+ENV_ALLOWLIST = ("PATH", "HOME", "LANG", "LC_ALL", "TZ", "TMPDIR")
 USAGE_LIMIT = re.compile(r"usage limit|limit reached|rate limit", re.IGNORECASE)
 
 
@@ -38,15 +39,13 @@ def memory_settings(mem: Path) -> dict:
     Absolute paths take a `//` prefix in permission rules (a single `/` is relative to the
     working directory)."""
     root = f"/{mem}"
-    own = f"{root}/{MEMORY_PROJECT}/**"
     return {
         "permissions": {
+            # Read covers Glob and Grep; Edit covers Write.
             "allow": [
-                f"Read({root}/**)",
-                f"Glob({root}/**)",
-                f"Grep({root}/**)",
-                f"Write({own})",
-                f"Edit({own})",
+                f"Read({root}/CLAUDE.md)",
+                f"Read({root}/projects/*/memory/**)",
+                f"Edit({root}/{MEMORY_PROJECT}/**)",
             ],
             "deny": ["Bash", "WebFetch", "WebSearch"],
         }
@@ -70,9 +69,9 @@ def run(profile: str, memory_allowed: bool, system: str, prompt: str, cfg: Confi
         "--system-prompt",
         system,
     ]
-    env = {k: v for k, v in os.environ.items() if k not in ("ANTHROPIC_API_KEY",)}
-    env.pop("ANTHROPIC_AUTH_TOKEN", None)
+    env = {k: os.environ[k] for k in ENV_ALLOWLIST if k in os.environ}
     env["CLAUDE_CODE_OAUTH_TOKEN"] = read_secret(cfg.oauth_token_file)
+    env["CLAUDE_CODE_DISABLE_AUTO_MEMORY"] = "1"
 
     if use_memory:
         mem = cfg.home / "claude-home"
@@ -94,11 +93,10 @@ def run(profile: str, memory_allowed: bool, system: str, prompt: str, cfg: Confi
         env["CLAUDE_CONFIG_DIR"] = str(mem)
         return _execute(argv, prompt, env, str(mem), TIMEOUTS[profile])
 
-    sterile = cfg.home / "sterile-config"
-    sterile.mkdir(parents=True, exist_ok=True)
     argv += ["--tools", "", "--max-turns", "1"]
-    env["CLAUDE_CONFIG_DIR"] = str(sterile)
-    with tempfile.TemporaryDirectory() as cwd:
+    # A fresh, empty config directory and working directory for every run.
+    with tempfile.TemporaryDirectory() as config, tempfile.TemporaryDirectory() as cwd:
+        env["CLAUDE_CONFIG_DIR"] = config
         return _execute(argv, prompt, env, cwd, TIMEOUTS[profile])
 
 

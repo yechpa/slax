@@ -1,14 +1,17 @@
 #!/usr/bin/env python3
-"""Stand-in for the claude CLI. FAKE_MODE: ok | timeout | usage_limit | empty | garbage.
-FAKE_RECORD: file where argv, relevant env and the stdin prompt are written as JSON."""
+"""Stand-in for the claude CLI (the worker passes it a minimal environment, so it is configured
+by a fake.json next to it): {"mode": ok | timeout | usage_limit | empty | error | garbage,
+"record": file where argv, env and the stdin prompt are written as JSON}."""
 
 import json
 import os
+import pathlib
 import sys
 import time
 
+config = json.loads((pathlib.Path(__file__).with_name("fake.json")).read_text())
 prompt = sys.stdin.read()
-record = os.environ.get("FAKE_RECORD")
+record = config.get("record")
 if record:
     with open(record, "w") as handle:
         json.dump(
@@ -19,13 +22,18 @@ if record:
                 "env": {
                     "CLAUDE_CONFIG_DIR": os.environ.get("CLAUDE_CONFIG_DIR"),
                     "CLAUDE_CODE_OAUTH_TOKEN": os.environ.get("CLAUDE_CODE_OAUTH_TOKEN"),
+                    "all_keys": sorted(os.environ),
+                    "CLAUDE_CODE_DISABLE_AUTO_MEMORY": os.environ.get(
+                        "CLAUDE_CODE_DISABLE_AUTO_MEMORY"
+                    ),
+                    "TZ": os.environ.get("TZ"),
                     "has_api_key": "ANTHROPIC_API_KEY" in os.environ,
                 },
             },
             handle,
         )
 
-mode = os.environ.get("FAKE_MODE", "ok")
+mode = config.get("mode", "ok")
 if mode == "ok":
     print(json.dumps({"type": "result", "is_error": False, "result": "fake reply\n"}))
 elif mode == "timeout":

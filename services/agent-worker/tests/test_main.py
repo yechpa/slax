@@ -148,3 +148,44 @@ def test_logs_never_contain_message_bodies(make_cfg, mode, caplog):
     caplog.set_level(logging.DEBUG)
     main.run_once(make_cfg(), {"dev": FakeClient([request(5)])})
     assert "SECRET BODY" not in caplog.text and "oauth-token" not in caplog.text
+
+
+def test_a_404_on_claim_backs_off_that_environment_and_the_next_is_still_claimed(make_cfg, mode):
+    mode("ok")
+    cfg = make_cfg(names=("dev", "prod"))
+    dev = FakeClient(claim_error=slax.Gone("HTTP 404"))
+    prod = FakeClient([request(8)])
+    state = main.State()
+    assert main.run_once(cfg, {"dev": dev, "prod": prod}, state, now=lambda: 0.0) is True
+    assert prod.replies == [(8, "fake reply")]
+    assert state.backoff_until["dev"] == 10
+
+
+def test_any_unexpected_error_backs_off_only_that_environment(make_cfg, mode):
+    mode("ok")
+    cfg = make_cfg(names=("dev", "prod"))
+    dev = FakeClient(claim_error=KeyError("id"))
+    prod = FakeClient([request(8)])
+    state = main.State()
+    assert main.run_once(cfg, {"dev": dev, "prod": prod}, state, now=lambda: 0.0) is True
+    assert state.backoff_until["dev"] == 10
+
+
+class StopLoop(Exception):
+    pass
+
+
+def test_loop_sleeps_2_5_seconds_when_every_environment_is_idle(make_cfg):
+    sleeps = []
+
+    def sleep(seconds):
+        sleeps.append(seconds)
+        if len(sleeps) == 2:
+            raise StopLoop
+
+    cfg = make_cfg(names=("dev", "prod"))
+    try:
+        main.loop(cfg, {"dev": FakeClient(), "prod": FakeClient()}, sleep=sleep)
+    except StopLoop:
+        pass
+    assert sleeps == [2.5, 2.5]

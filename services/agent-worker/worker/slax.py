@@ -34,10 +34,15 @@ class Client:
             return None
         if status == 200:
             try:
-                return json.loads(body)
+                data = json.loads(body)
             except ValueError as error:
                 raise NetworkError("claim answered 200 with invalid JSON") from error
-        raise self._error(status)
+            if not isinstance(data, dict) or not isinstance(data.get("id"), int):
+                raise NetworkError("claim answered 200 with a malformed request")
+            return data
+        error = self._error(status)
+        # 404 and 409 only mean "finished" for a reply or a fail, never for a claim.
+        raise NetworkError(f"HTTP {status}") if isinstance(error, Gone) else error
 
     def reply(self, request_id: int, body: str) -> None:
         status, _ = self._post(f"/api/v1/agent/requests/{request_id}/reply", {"body": body})

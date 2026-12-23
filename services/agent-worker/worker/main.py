@@ -60,6 +60,9 @@ def run_once(
         except slax.NetworkError as error:
             log.warning("env=%s network trouble (%s); backing off 10 s", name, error)
             state.backoff_until[name] = now() + NETWORK_BACKOFF
+        except Exception as error:  # one environment's trouble must not stop the other
+            log.error("env=%s unexpected %s; backing off 10 s", name, type(error).__name__)
+            state.backoff_until[name] = now() + NETWORK_BACKOFF
     return False
 
 
@@ -70,7 +73,7 @@ def _handle(cfg: Config, client: slax.Client, env: str, request: dict) -> None:
     failure = None
     text = ""
     try:
-        system, user = prompt.build(request, cfg.profile)
+        system, user = prompt.build(request, cfg.profile, str(cfg.home / "claude-home"))
         text = clip(claude.run(cfg.profile, bool(request.get("memory_allowed")), system, user, cfg))
     except claude.Timeout:
         failure = "timeout"
@@ -94,7 +97,7 @@ def _handle(cfg: Config, client: slax.Client, env: str, request: dict) -> None:
         log.warning("env=%s request=%s no longer ours; dropped", env, request_id)
 
 
-def loop(cfg: Config, clients: dict[str, slax.Client]) -> None:
+def loop(cfg: Config, clients: dict[str, slax.Client], sleep=time.sleep) -> None:
     state = State()
     while True:
         try:
@@ -103,7 +106,7 @@ def loop(cfg: Config, clients: dict[str, slax.Client]) -> None:
             log.error("unexpected %s", type(error).__name__)
             handled = False
         if not handled:
-            time.sleep(IDLE_SECONDS)
+            sleep(IDLE_SECONDS)
 
 
 def main(argv: list[str] | None = None) -> None:

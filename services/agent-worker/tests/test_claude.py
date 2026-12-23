@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 
 import pytest
 
@@ -29,7 +30,9 @@ def test_general_passes_no_tools_and_an_empty_config_dir(make_cfg, mode):
     assert "--no-session-persistence" in argv and "--strict-mcp-config" in argv
     assert "--permission-mode" not in argv and "--settings" not in argv
     assert seen["stdin"] == "PROMPT"
-    assert seen["env"]["CLAUDE_CONFIG_DIR"].endswith("sterile-config")
+    assert seen["env"]["CLAUDE_CONFIG_DIR"] != seen["cwd"]
+    assert not seen["env"]["CLAUDE_CONFIG_DIR"].startswith(str(cfg.home))  # fresh temp dir
+    assert not Path(seen["env"]["CLAUDE_CONFIG_DIR"]).exists()  # removed after the run
     assert seen["env"]["CLAUDE_CODE_OAUTH_TOKEN"] == "oauth-token"
     assert seen["env"]["has_api_key"] is False
     assert not seen["cwd"].startswith(str(cfg.home))  # a throwaway directory
@@ -44,7 +47,7 @@ def test_claudette_without_memory_is_sterile(make_cfg, mode):
     assert argv_value(seen["argv"], "--model") == "opus"
     assert argv_value(seen["argv"], "--tools") == ""
     assert argv_value(seen["argv"], "--max-turns") == "1"
-    assert seen["env"]["CLAUDE_CONFIG_DIR"].endswith("sterile-config")
+    assert not seen["env"]["CLAUDE_CONFIG_DIR"].startswith(str(cfg.home))
     assert seen["env"]["has_api_key"] is False
 
 
@@ -66,15 +69,12 @@ def test_claudette_with_memory_may_write_only_her_folder(make_cfg, mode):
     assert argv_value(argv, "--permission-mode") == "dontAsk"
     assert argv_value(argv, "--max-turns") == "8"
     assert argv_value(argv, "--model") == "opus"
-    own = f"/{mem}/projects/-claudette/memory/**"
     assert json.loads(argv_value(argv, "--settings")) == {
         "permissions": {
             "allow": [
-                f"Read(/{mem}/**)",
-                f"Glob(/{mem}/**)",
-                f"Grep(/{mem}/**)",
-                f"Write({own})",
-                f"Edit({own})",
+                f"Read(/{mem}/CLAUDE.md)",
+                f"Read(/{mem}/projects/*/memory/**)",
+                f"Edit(/{mem}/projects/-claudette/memory/**)",
             ],
             "deny": ["Bash", "WebFetch", "WebSearch"],
         }
@@ -126,3 +126,26 @@ def test_missing_binary_is_a_generic_error(make_cfg):
     cfg = type(cfg)(**{**cfg.__dict__, "claude_bin": "/nonexistent/claude"})
     with pytest.raises(claude.ClaudeError):
         claude.run("general", False, "S", "P", cfg)
+
+
+def test_child_env_is_an_allowlist_and_disables_auto_memory(make_cfg, mode, monkeypatch):
+    mode("ok")
+    monkeypatch.setenv("SECRET_X", "leak")
+    monkeypatch.setenv("TZ", "Asia/Jerusalem")
+    for profile, memory in (("general", False), ("claudette", True)):
+        claude.run(profile, memory, "S", "P", make_cfg(profile))
+        env = recorded(make_cfg)["env"]
+        assert "SECRET_X" not in env["all_keys"]
+        assert set(env["all_keys"]) <= {
+            "PATH",
+            "HOME",
+            "LANG",
+            "LC_ALL",
+            "TZ",
+            "TMPDIR",
+            "CLAUDE_CODE_OAUTH_TOKEN",
+            "CLAUDE_CONFIG_DIR",
+            "CLAUDE_CODE_DISABLE_AUTO_MEMORY",
+        }
+        assert env["CLAUDE_CODE_DISABLE_AUTO_MEMORY"] == "1"
+        assert env["TZ"] == "Asia/Jerusalem"

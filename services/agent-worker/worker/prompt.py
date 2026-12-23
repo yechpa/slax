@@ -11,22 +11,26 @@ team chat. Answer in the language of the person who asked.
 Keep it short unless they ask for more."""
 
 CLAUDETTE_MEMORY = """
-You have the owner's memory, in the directories $CLAUDE_CONFIG_DIR/projects/*/memory
-(your working directory is $CLAUDE_CONFIG_DIR). Each has a MEMORY.md index with one line per note
-and note files with a frontmatter (name, description, type). Read what is relevant to the question.
-Save a note only when it is worth keeping, and only in projects/-claudette/memory/: write the note
-file with its frontmatter, then add one index line for it to that folder's MEMORY.md.
+You have the owner's memory, in the directories {mem}/projects/*/memory
+(your working directory is {mem}). Each has a MEMORY.md index with one line per note
+and note files with a frontmatter (name, description, type). Read what is
+relevant to the question. Save a note only when it is worth keeping, and only in
+{mem}/projects/-claudette/memory/: write the note file with its frontmatter,
+then add one index line for it to that folder's MEMORY.md.
 You cannot write anywhere else."""
 
 CLAUDETTE_NO_MEMORY = """
 In this conversation you have no access to the owner's memory and no tools."""
 
 
-def build(request: dict, profile: str) -> tuple[str, str]:
+def build(request: dict, profile: str, memory_dir: str = "") -> tuple[str, str]:
     """Return (system prompt, user prompt)."""
     if profile == "claudette":
         system = CLAUDETTE_SYSTEM
-        system += CLAUDETTE_MEMORY if request.get("memory_allowed") else CLAUDETTE_NO_MEMORY
+        if request.get("memory_allowed"):
+            system += CLAUDETTE_MEMORY.format(mem=memory_dir)
+        else:
+            system += CLAUDETTE_NO_MEMORY
     else:
         system = GENERAL_SYSTEM
 

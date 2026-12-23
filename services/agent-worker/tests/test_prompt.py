@@ -24,11 +24,18 @@ def test_context_lines_mark_agents_with_ai():
 
 
 def test_memory_section_only_when_memory_allowed():
-    with_memory, _ = prompt.build(request(memory_allowed=True), "claudette")
-    without, _ = prompt.build(request(memory_allowed=False), "claudette")
-    general, _ = prompt.build(request(memory_allowed=True), "general")
+    with_memory, _ = prompt.build(request(memory_allowed=True), "claudette", "/h/claude-home")
+    without, _ = prompt.build(request(memory_allowed=False), "claudette", "/h/claude-home")
+    general, _ = prompt.build(request(memory_allowed=True), "general", "/h/claude-home")
     assert "projects/-claudette/memory/" in with_memory
     assert "MEMORY.md" in with_memory
     assert "projects/-claudette" not in without
     assert "projects/-claudette" not in general
     assert "General Claude" in general and "Claudette" in with_memory
+
+
+def test_memory_prompt_names_the_real_absolute_path():
+    system, _ = prompt.build(request(memory_allowed=True), "claudette", "/h/claude-home")
+    assert "/h/claude-home/projects/*/memory" in system
+    assert "/h/claude-home/projects/-claudette/memory/" in system
+    assert "$CLAUDE_CONFIG_DIR" not in system
