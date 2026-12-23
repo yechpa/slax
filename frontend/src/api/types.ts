@@ -24,6 +24,8 @@ export interface UserSummary {
   id: number
   name: string
   avatar_url: string | null
+  /** A Claude agent member (General Claude, Claudette): shown with an "AI" badge. */
+  is_agent?: boolean
 }
 
 export type ChannelKind = 'public' | 'private' | 'dm' | 'group_dm'
@@ -108,6 +110,13 @@ export interface MessagePage {
 
 export interface RepliesPage extends MessagePage {
   parent: Message
+}
+
+/** `agent.typing` on `private-channel.{id}`, sent by the server (not a whisper): the agent is working on a reply. */
+export interface AgentTypingEvent {
+  user_id: number
+  parent_id: number | null
+  typing: boolean
 }
 
 /** Typing whisper on `private-channel.{id}` (client event `client-typing`); `user_id` is tagged by Reverb. */

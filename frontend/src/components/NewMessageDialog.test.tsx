@@ -161,4 +161,24 @@ describe('new message', () => {
     expect(input.readOnly).toBe(false)
     expect(input.hasAttribute('aria-disabled')).toBe(false)
   })
+
+  it('NewMessageDialog lists agents with the badge', async () => {
+    const claude = { id: 9, name: 'General Claude', avatar_url: null, is_agent: true }
+    app = await mountApp(
+      {
+        'GET /api/v1/channels': () => ({ body: [channel(7, { name: 'general' })] }),
+        'GET /api/v1/channels/7/messages': () => ({ body: { data: [], has_more: false } }),
+        'GET /api/v1/users': () => ({ body: [claude, DANA] }),
+      },
+      '/c/7',
+    )
+    const input = await openDialog(app.host)
+    typeInto(input, 'a')
+    await wait(SEARCH_DELAY_MS + 30)
+    await settle()
+    const rows = [...document.querySelectorAll('dialog [role="option"]')]
+    expect(rows).toHaveLength(2)
+    expect(rows[0].querySelector('.agent-badge')?.textContent).toBe('AI')
+    expect(rows[1].querySelector('.agent-badge')).toBeNull()
+  })
 })

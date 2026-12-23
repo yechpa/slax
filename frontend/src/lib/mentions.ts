@@ -14,6 +14,8 @@
 export interface Candidate {
   id: number
   name: string
+  /** A Claude agent: the menu shows its "AI" badge. */
+  is_agent?: boolean
 }
 
 /** A mention being typed: `@` at `start`, the caret at `end` (after what was typed so far). */

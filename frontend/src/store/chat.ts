@@ -167,6 +167,7 @@ export function createChat({ api, realtime: initialRealtime, uuid = () => crypto
       if (subscriptions.has(id) || (refusals.get(id) ?? 0) >= 2) continue
       const handlers: EventHandlers = Object.fromEntries(MESSAGE_EVENTS.map((event) => [event, (payload: unknown) => onMessageEvent(id, event, payload)]))
       handlers['client-typing'] = (payload, meta) => typing.received(id, payload, meta)
+      handlers['agent.typing'] = (payload) => typing.receivedAgent(id, payload)
       subscriptions.set(
         id,
         realtime.subscribe(`private-channel.${id}`, handlers, () => {

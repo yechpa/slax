@@ -66,7 +66,7 @@ function useMentionSource(channel: Channel): MentionSource {
   }
 
   const members = direct ? channel.members : room?.id === channel.id ? room.list : undefined
-  const people = useMemo(() => (members ?? []).filter((m) => m.id !== meId && m.name.trim() !== '').map((m) => ({ id: m.id, name: m.name })), [members, meId])
+  const people = useMemo(() => (members ?? []).filter((m) => m.id !== meId && m.name.trim() !== '').map((m) => ({ id: m.id, name: m.name, ...(m.is_agent ? { is_agent: true } : {}) })), [members, meId])
   return { people, onStart }
 }
 

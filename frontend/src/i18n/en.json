@@ -45,6 +45,7 @@
   "composer.recording": "Recording {time}",
   "composer.drop": "Drop files to upload",
 
+  "agent.badge": "AI",
   "message.edited": "(edited)",
   "message.deleted": "This message was deleted.",
   "message.replies": { "one": "{count} reply", "other": "{count} replies" },

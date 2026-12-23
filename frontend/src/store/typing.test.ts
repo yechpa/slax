@@ -82,4 +82,28 @@ describe('typing', () => {
     typing.received(9, { typing: true, parent_id: null }, { user_id: '2' })
     expect(typing.typers(9, null).value).toEqual([2])
   })
+
+  it('agent.typing true shows the agent as typing in its thread and false clears it', () => {
+    const typing = setup()
+    typing.receivedAgent(7, { user_id: 5, parent_id: 40, typing: true })
+    expect(typing.typers(7, 40).value).toEqual([5])
+    expect(typing.typers(7, null).value).toEqual([])
+    typing.receivedAgent(7, { user_id: 5, parent_id: 40, typing: false })
+    expect(typing.typers(7, 40).value).toEqual([])
+
+    // The channel itself, and expiry like a whisper when the worker never says false.
+    typing.receivedAgent(7, { user_id: 5, parent_id: null, typing: true })
+    expect(typing.typers(7, null).value).toEqual([5])
+    vi.advanceTimersByTime(TYPING_EXPIRY_MS + 1)
+    expect(typing.typers(7, null).value).toEqual([])
+
+    // Nonsense, me, and non-members of a conversation are ignored.
+    members.set(9, [1, 2])
+    typing.receivedAgent(7, 'nonsense')
+    typing.receivedAgent(7, { user_id: ME, parent_id: null, typing: true })
+    typing.receivedAgent(7, { user_id: 'x', parent_id: null, typing: true })
+    typing.receivedAgent(9, { user_id: 5, parent_id: null, typing: true })
+    expect(typing.typers(7, null).value).toEqual([])
+    expect(typing.typers(9, null).value).toEqual([])
+  })
 })

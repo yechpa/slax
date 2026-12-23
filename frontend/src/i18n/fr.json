@@ -45,6 +45,7 @@
   "composer.recording": "Enregistrement {time}",
   "composer.drop": "Déposez vos fichiers ici",
 
+  "agent.badge": "IA",
   "message.edited": "(modifié)",
   "message.deleted": "Ce message a été supprimé.",
   "message.replies": { "one": "{count} réponse", "other": "{count} réponses" },

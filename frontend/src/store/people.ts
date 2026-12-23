@@ -12,9 +12,9 @@ const known = signal<ReadonlyMap<number, UserSummary>>(new Map())
 
 export function rememberPeople(people: readonly UserSummary[]): void {
   const current = known.peek()
-  if (people.every((p) => p.name === '' || current.get(p.id)?.name === p.name)) return
+  if (people.every((p) => p.name === '' || current.get(p.id)?.name === p.name && !!current.get(p.id)?.is_agent === !!p.is_agent)) return
   const next = new Map(current)
-  for (const person of people) if (person.name !== '') next.set(person.id, { id: person.id, name: person.name, avatar_url: person.avatar_url })
+  for (const person of people) if (person.name !== '') next.set(person.id, { id: person.id, name: person.name, avatar_url: person.avatar_url, ...(person.is_agent ? { is_agent: true } : {}) })
   known.value = next
 }
 

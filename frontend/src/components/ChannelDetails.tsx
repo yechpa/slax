@@ -13,6 +13,7 @@ import { isDirect } from '../store/channels.ts'
 import { rememberPeople } from '../store/people.ts'
 import { me } from '../store/session.ts'
 import { showToast } from '../store/ui.ts'
+import { AgentBadge } from './ui/AgentBadge.tsx'
 import { Avatar } from './ui/Avatar.tsx'
 import { Button } from './ui/Button.tsx'
 import { Dialog } from './ui/Dialog.tsx'
@@ -149,6 +150,7 @@ export function ChannelDetails({ channel, label, onClose }: Props) {
               <li class="details__member" key={member.id} data-member={member.id}>
                 <Avatar name={member.name} hue={userHue(String(member.id))} size="sm" presence={chat.presence.stateOf(member.id)} />
                 <bdi class="details__member-name">{member.name}</bdi>
+                {member.is_agent && <AgentBadge />}
                 {member.id === meId && <span class="details__tag">{t('details.you')}</span>}
                 {member.role === 'owner' && <span class="details__tag details__tag--owner">{t('details.owner')}</span>}
                 {owner && member.id !== meId && (

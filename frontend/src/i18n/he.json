@@ -45,6 +45,7 @@
   "composer.recording": "מקליט {time}",
   "composer.drop": "שחררו כאן קבצים להעלאה",
 
+  "agent.badge": "AI",
   "message.edited": "(נערכה)",
   "message.deleted": "ההודעה נמחקה.",
   "message.replies": { "one": "תשובה אחת", "two": "שתי תשובות", "other": "{count} תשובות" },

@@ -13,6 +13,7 @@ import type { UserSummary } from '../api/types.ts'
 import { t } from '../i18n/index.ts'
 import { createSearch } from '../lib/search.ts'
 import { rememberPeople } from '../store/people.ts'
+import { AgentBadge } from './ui/AgentBadge.tsx'
 import { Avatar } from './ui/Avatar.tsx'
 import { userHue } from './ui/hue.ts'
 import { useChat } from './chatContext.ts'
@@ -104,6 +105,7 @@ export function PeoplePicker({ label, placeholder, hint, selected, onSelect, onR
           <span class="person-chip" key={person.id}>
             <Avatar name={person.name} hue={userHue(String(person.id))} size="sm" />
             <bdi class="person-chip__name">{person.name}</bdi>
+            {person.is_agent && <AgentBadge />}
             {onRemove && (
               <button type="button" class="person-chip__remove" aria-label={t('people.remove', { name: person.name })} onClick={() => onRemove(person)} disabled={disabled}>
                 ×
@@ -155,6 +157,7 @@ export function PeoplePicker({ label, placeholder, hint, selected, onSelect, onR
           >
             <Avatar name={person.name} hue={userHue(String(person.id))} size="sm" presence={chat.presence.stateOf(person.id)} />
             <bdi class="people-picker__name">{person.name}</bdi>
+            {person.is_agent && <AgentBadge />}
           </li>
         ))}
       </ul>
