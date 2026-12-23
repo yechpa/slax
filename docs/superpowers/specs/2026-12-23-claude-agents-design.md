@@ -52,7 +52,9 @@ key** anywhere.
 - `yechpux` also runs slax-dev (k3s) and dashboard-perso. The prod node is on AWS and reaches
   `yechpux` only if `yechpux` connects out.
 - Nightly demo reset (`slax:demo-reset`) erases non-`member` accounts' content: agent accounts
-  and their messages must survive it.
+  and their messages must survive it. When the reset deletes a visitor's thread or
+  conversation, the agent replies inside it go with it; every other agent message stays.
+  *(Builder-check call.)*
 
 ## Approaches
 **How the agents learn they are addressed.**
@@ -80,8 +82,11 @@ with the laptop. Rejected: on the laptop (no sync, but answers only when the lap
 - **In a channel**: a message mentioning the agent gets the agent's reply **in that message's
   thread** (a top-level message becomes a thread). A mention inside a thread gets the reply in
   that thread. Follow-ups in a channel need the mention again.
-- **In a DM** with the agent: every message gets a reply, top-level in the DM (conversation
-  style, no threads).
+- **In a DM** with the agent (one-to-one): every message gets a reply, top-level in the DM
+  (conversation style, no threads).
+- **In a group DM** (three people or more): the channel rule. Only a mention gets a reply, in
+  the thread. An agent can be part of a group DM; Claudette only when the owner adds her.
+  *(Builder-check call.)*
 - While the agent works, the usual "… is typing" shows for it in that channel/thread.
 - **Claudette and others**: if someone other than the owner mentions Claudette or DMs her,
   nothing happens: no reply, no queue entry. Starting a DM with Claudette is refused to anyone
@@ -122,8 +127,8 @@ with the laptop. Rejected: on the laptop (no sync, but answers only when the lap
     `thread`), channel name and type, requester name, and the context: the thread (root plus
     replies) or the last N top-level messages of the DM/channel, oldest first, each with author
     name, "is agent" flag, time, body, file names. N = 20 for General Claude, 50 for Claudette;
-    bodies cut at 2 000 characters. Also `memory_allowed`: true only for Claudette in a DM
-    with the owner. Claiming starts the typing indicator (server-side broadcast).
+    bodies cut at 2 000 characters. Also `memory_allowed`: true only for Claudette in a
+    one-to-one DM with the owner (never a group DM). Claiming starts the typing indicator (server-side broadcast).
   - `POST /agent/requests/{id}/reply {body}` → posts the message as the agent through the same
     path as a human message (broadcast, push, mentions), in the right thread; marks `done`.
     Body limit as for humans.
@@ -132,15 +137,20 @@ with the laptop. Rejected: on the laptop (no sync, but answers only when the lap
 - **Audit**: one audit row per request (agent, requester, channel, outcome), no message text.
 
 ### Worker on `yechpux` (`services/agent-worker/`, Python, like `services/scanner`)
-- One process per agent per environment (4 units), systemd **user** services that restart on
-  failure. Each has: Slax base URL, agent token, agent profile (general or claudette).
+- One process per agent (2 units), each polling both environments (dev and prod) in turn;
+  systemd **user** services that restart on failure. Each has the agent profile (general or
+  claudette) and, per environment, the Slax base URL and the agent token. One Claudette process
+  means a single writer to her memory folder. *(Builder-check call.)*
   Not in k3s: it needs the host's Claude Code login and the synced memory folder.
 - Loop: claim → build the prompt from the context → run `claude -p` → reply, or fail.
   Poll every 2.5 s when idle; one request at a time per agent (requests queue up in Slax).
 - **Claude Code login**: subscription only. The owner runs `claude setup-token` once on
   `yechpux` and stores the token in a file only the worker user reads
   (`CLAUDE_CODE_OAUTH_TOKEN`). No API key. If Claude reports the usage limit, the request
-  fails with code `usage_limit` and the worker pauses that agent 15 minutes.
+  fails with code `usage_limit` and **both** agents pause 15 minutes (the limit is the
+  subscription's, shared by both; the pause is a timestamp file both workers read). Nothing
+  reserves part of the subscription for Claudette beyond General Claude's daily caps.
+  *(Builder-check call.)*
 - **General Claude profile (sterile, frugal)**:
   - Own empty `CLAUDE_CONFIG_DIR` (no CLAUDE.md, no memory, auto-memory off), empty temp
     working directory, no MCP servers, no user settings loaded.
