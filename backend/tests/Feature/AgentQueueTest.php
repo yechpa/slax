@@ -5,6 +5,7 @@ use App\Models\AgentRequest;
 use App\Models\Channel;
 use App\Models\Message;
 use App\Models\User;
+use App\Services\Agents\AgentNotes;
 use App\Services\MessagePoster;
 use Database\Seeders\DefaultWorkspaceSeeder;
 use Illuminate\Support\Carbon;
@@ -241,4 +242,44 @@ test('the demo reset deletes agent replies with the visitor\'s thread', function
 
     expect(Message::where('channel_id', $channel->id)->count())->toBe(0)
         ->and(AgentRequest::count())->toBe(0);
+});
+
+test('one agent failing does not drop the other', function () {
+    $this->general->update(['enabled' => false]);
+    app()->bind(AgentNotes::class, fn () => new class extends AgentNotes
+    {
+        public function __construct() {}
+
+        public function post(Agent $agent, AgentRequest $request, string $key): void
+        {
+            throw new RuntimeException('note failed');
+        }
+    });
+    $channel = publicChannel($this->owner);
+
+    $message = say($this->owner, $channel, '@General and @Claudette please');
+
+    expect(requestsFor($this->general)->where('message_id', $message->id)->sole()->status)->toBe(AgentRequest::REFUSED)
+        ->and(requestsFor($this->claudette)->where('message_id', $message->id)->sole()->status)->toBe(AgentRequest::PENDING);
+});
+
+test('the owner\'s request counts toward the 200 and others are then refused', function () {
+    $channel = publicChannel($this->alice);
+    $rows = [];
+    foreach (range(1, 200) as $i) {
+        $old = Message::factory()->create(['channel_id' => $channel->id, 'user_id' => $this->alice->id]);
+        $rows[] = [
+            'agent_user_id' => $this->general->user_id, 'message_id' => $old->id, 'channel_id' => $channel->id,
+            'requester_id' => $i === 200 ? $this->owner->id : User::factory()->create()->id,
+            'status' => AgentRequest::DONE, 'created_at' => now(), 'updated_at' => now(),
+        ];
+    }
+    AgentRequest::insert($rows);
+
+    $message = say($this->alice, $channel, '@General one more');
+
+    $request = requestsFor($this->general)->where('message_id', $message->id)->sole();
+    expect($request->error)->toBe('limit')
+        ->and(Message::where('parent_id', $message->id)->where('user_id', $this->general->user_id)->sole()->body)
+        ->toBe('You have used today\'s questions to General Claude. Try again tomorrow.');
 });

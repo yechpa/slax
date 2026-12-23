@@ -24,6 +24,7 @@ return new class extends Migration
 
             $table->unique(['agent_user_id', 'message_id']);
             $table->index(['agent_user_id', 'status', 'id']);
+            $table->index(['agent_user_id', 'created_at']);
         });
     }
 

@@ -7,6 +7,7 @@ use App\Models\AgentRequest;
 use App\Models\Channel;
 use App\Models\Message;
 use App\Services\Push\Mentions;
+use Throwable;
 
 /**
  * Decides which agents a new message addresses and queues (or refuses) a request for each.
@@ -31,9 +32,14 @@ class AgentRouter
         }
         $channel = $message->channel;
 
-        foreach (Agent::with('user')->get() as $agent) {
-            if ($agent->mayBeUsedBy($author) && $this->addresses($message, $channel, $agent)) {
-                $this->queue($message, $channel, $agent);
+        // Each agent on its own: one failing (a note that cannot be posted) must not drop the others.
+        foreach (Agent::with('user')->orderBy('user_id')->get() as $agent) {
+            try {
+                if ($agent->mayBeUsedBy($author) && $this->addresses($message, $channel, $agent)) {
+                    $this->queue($message, $channel, $agent);
+                }
+            } catch (Throwable $e) {
+                report($e);
             }
         }
     }
