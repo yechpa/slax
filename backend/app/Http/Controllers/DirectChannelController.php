@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Events\ChannelAdded;
 use App\Http\Resources\ChannelResource;
+use App\Models\Agent;
 use App\Models\Channel;
 use App\Models\User;
 use App\Models\Workspace;
@@ -41,7 +42,10 @@ class DirectChannelController extends Controller
         }
 
         // Unknown and banned ids get the same answer: it must not reveal which accounts exist or are banned.
-        if (User::whereKey($participants)->whereNull('banned_at')->count() !== $participants->count()) {
+        // Claudette, for anyone but her owner, is answered like an unknown id.
+        $hidden = Agent::userIdsHiddenFrom($caller);
+        if ($participants->intersect($hidden)->isNotEmpty()
+            || User::whereKey($participants)->whereNull('banned_at')->count() !== $participants->count()) {
             return response()->json(['error' => 'invalid_participants'], 422);
         }
 

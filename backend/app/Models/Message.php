@@ -95,7 +95,7 @@ class Message extends Model
     {
         $live = fn ($replies) => $replies->whereNull('deleted_at');
 
-        $query->with(['user:id,name,avatar_url', 'reactions', 'files' => fn ($files) => $files->where('scan_status', File::STATUS_CLEAN)->orderBy('id')])
+        $query->with(['user:id,name,avatar_url,account_type', 'reactions', 'files' => fn ($files) => $files->where('scan_status', File::STATUS_CLEAN)->orderBy('id')])
             ->withCount(['replies as reply_count' => $live])
             ->withMax(['replies as last_reply_at' => $live], 'created_at');
     }

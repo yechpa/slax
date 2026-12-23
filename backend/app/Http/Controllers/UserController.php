@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Agent;
 use App\Models\Channel;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
@@ -48,6 +49,7 @@ class UserController extends Controller
         $users = User::query()
             ->whereNull('banned_at')
             ->whereKeyNot($request->user()->id)
+            ->whereKeyNot(Agent::userIdsHiddenFrom($request->user()))
             ->when($channel, fn ($users) => $users->whereDoesntHave('channels', fn ($channels) => $channels->whereKey($channel->id)))
             ->whereRaw("name ILIKE ? ESCAPE '\\'", [$pattern])
             // Case-insensitive, whatever the database collation: "amy" before "Bob".
@@ -55,12 +57,13 @@ class UserController extends Controller
             ->orderBy('name')
             ->orderBy('id')
             ->limit((int) ($data['limit'] ?? self::MAX_RESULTS))
-            ->get(['id', 'name', 'avatar_url']);
+            ->get(['id', 'name', 'avatar_url', 'account_type']);
 
         return response()->json($users->map(fn (User $user) => [
             'id' => $user->id,
             'name' => $user->name,
             'avatar_url' => $user->avatar_url,
+            'is_agent' => $user->isAgent(),
         ]));
     }
 }

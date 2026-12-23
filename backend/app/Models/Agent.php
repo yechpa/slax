@@ -52,6 +52,23 @@ class Agent extends Model
         return $this->belongsTo(User::class, 'owner_user_id');
     }
 
+    /**
+     * User ids of the agents `$user` may not talk to or add anywhere (Claudette, unless
+     * they are her owner): left out of the directory, refused in conversations.
+     *
+     * @return list<int>
+     */
+    public static function userIdsHiddenFrom(User $user): array
+    {
+        return self::where('slug', self::CLAUDETTE)
+            ->get()
+            ->reject(fn (self $agent) => $agent->mayBeUsedBy($user))
+            ->pluck('user_id')
+            ->map(fn ($id) => (int) $id)
+            ->values()
+            ->all();
+    }
+
     public function mayBeUsedBy(User $user): bool
     {
         if ($user->isAgent() || $user->isBanned()) {

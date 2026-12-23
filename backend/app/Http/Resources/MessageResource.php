@@ -61,6 +61,7 @@ class MessageResource extends JsonResource
                 'id' => $this->user->id,
                 'name' => $this->user->name,
                 'avatar_url' => $this->user->avatar_url,
+                'is_agent' => $this->user->isAgent(),
             ],
             'body' => $this->body,
             'edited_at' => $this->edited_at?->toISOString(),
