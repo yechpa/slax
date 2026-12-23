@@ -413,3 +413,25 @@ test('claim skips and fails a request whose thread root was deleted', function (
 
     expect($gone->fresh())->status->toBe(AgentRequest::FAILED)->error->toBe('gone');
 });
+
+test('an agent token cannot call the people API', function () {
+    $channel = publicChannel($this->alice);
+    $channel->addMember($this->general->user);
+    asAgent($this->general);
+
+    $this->getJson('/api/v1/channels')->assertForbidden();
+    $this->getJson("/api/v1/channels/{$channel->id}/messages")->assertForbidden();
+    $this->postJson("/api/v1/channels/{$channel->id}/messages", ['body' => 'hi', 'client_id' => (string) Str::uuid()])->assertForbidden();
+    $this->getJson('/api/v1/users')->assertForbidden();
+    $this->getJson('/api/v1/admin/status')->assertForbidden();
+});
+
+test('a person with a real access token cannot call the people API', function () {
+    $token = $this->alice->createToken('x', ['*'])->plainTextToken;
+
+    $this->withToken($token)->getJson('/api/v1/channels')->assertForbidden();
+});
+
+test('a person with a session still uses the people API', function () {
+    asUser($this->alice)->getJson('/api/v1/channels')->assertOk();
+});

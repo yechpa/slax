@@ -29,7 +29,7 @@ Route::prefix('v1')->group(function () {
         Route::post('/requests/{id}/fail', [AgentRequestController::class, 'fail'])->whereNumber('id');
     });
 
-    Route::middleware(['auth:sanctum', 'not-banned'])->group(function () {
+    Route::middleware(['auth:sanctum', 'not-banned', 'person'])->group(function () {
         Route::post('/auth/logout', [GoogleAuthController::class, 'logout']);
         Route::get('/me', [MeController::class, 'show']);
         Route::patch('/me', [MeController::class, 'update']);
