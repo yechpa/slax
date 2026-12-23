@@ -23,7 +23,7 @@ Route::prefix('v1')->group(function () {
     Route::post('/auth/google/start', [GoogleAuthController::class, 'start'])->middleware('throttle:auth-start');
 
     // The agents' workers (an agent's Sanctum token with the `agent` ability), not people.
-    Route::prefix('agent')->middleware(['auth:sanctum', 'agent', 'throttle:agent'])->group(function () {
+    Route::prefix('agent')->middleware(['auth:sanctum', 'not-banned', 'agent', 'throttle:agent'])->group(function () {
         Route::post('/requests/claim', [AgentRequestController::class, 'claim']);
         Route::post('/requests/{id}/reply', [AgentRequestController::class, 'reply'])->whereNumber('id');
         Route::post('/requests/{id}/fail', [AgentRequestController::class, 'fail'])->whereNumber('id');

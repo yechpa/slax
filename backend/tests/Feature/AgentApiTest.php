@@ -389,3 +389,27 @@ test('fail validates the code and the status', function () {
 
     expect(Message::where('user_id', $this->general->user_id)->count())->toBe(1);
 });
+
+test('an agent signed in by session, without a token, gets 403', function () {
+    asUser($this->general->user)->postJson('/api/v1/agent/requests/claim')->assertForbidden();
+});
+
+test('a banned agent token is refused', function () {
+    $this->general->user->forceFill(['banned_at' => now()])->save();
+    asAgent($this->general);
+
+    $this->postJson('/api/v1/agent/requests/claim')->assertForbidden()->assertJsonPath('error', 'account_banned');
+});
+
+test('claim skips and fails a request whose thread root was deleted', function () {
+    $channel = publicChannel($this->alice);
+    $root = speak($this->alice, $channel, 'root');
+    $gone = ask($this->alice, $channel, '@General in thread', $this->general, $root->id);
+    $kept = ask($this->alice, $channel, '@General other', $this->general);
+    asUser($this->alice)->deleteJson("/api/v1/messages/{$root->id}")->assertOk();
+    asAgent($this->general);
+
+    $this->postJson('/api/v1/agent/requests/claim')->assertOk()->assertJsonPath('id', $kept->id);
+
+    expect($gone->fresh())->status->toBe(AgentRequest::FAILED)->error->toBe('gone');
+});

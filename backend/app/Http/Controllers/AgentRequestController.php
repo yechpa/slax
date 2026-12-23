@@ -50,7 +50,7 @@ class AgentRequestController extends Controller
                 if ($next === null) {
                     return null;
                 }
-                $gone = Message::whereKey($next->message_id)->whereNotNull('deleted_at')->exists();
+                $gone = $this->isGone($next);
                 $next->update($gone
                     ? ['status' => AgentRequest::FAILED, 'error' => 'gone']
                     : ['status' => AgentRequest::CLAIMED, 'attempts' => $next->attempts + 1, 'claimed_at' => now()]);
@@ -100,7 +100,8 @@ class AgentRequestController extends Controller
             return $this->gone($agentRequest);
         }
 
-        $agentRequest->update(['status' => AgentRequest::DONE]);
+        // Conditional: a stale release since the claim must not be overwritten.
+        AgentRequest::whereKey($agentRequest->id)->where('status', AgentRequest::CLAIMED)->update(['status' => AgentRequest::DONE]);
         $this->typing($agentRequest, false);
 
         return $this->replied($message);
