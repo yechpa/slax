@@ -4,6 +4,7 @@ import type { Theme } from '../theme.ts'
 import { apiPath, request, requestWithStatus } from './client.ts'
 import type {
   AdminAccount,
+  AdminAgent,
   AdminChannel,
   AdminStatus,
   AuditPage,
@@ -136,6 +137,10 @@ export const api = {
     /** Idempotent; `false` unlocks. */
     lock: (channelId: number, locked: boolean) =>
       request<{ id: number; name: string; locked: boolean }>(apiPath(`/admin/channels/${channelId}/lock`), { method: 'POST', body: { locked } }),
+    agents: (signal?: AbortSignal) => request<AdminAgent[]>(apiPath('/admin/agents'), { signal }),
+    /** Idempotent. */
+    setAgentEnabled: (slug: string, enabled: boolean) =>
+      request<AdminAgent>(apiPath(`/admin/agents/${slug}/enabled`), { method: 'POST', body: { enabled } }),
   },
 }
 

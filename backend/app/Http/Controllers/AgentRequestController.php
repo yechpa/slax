@@ -11,6 +11,7 @@ use App\Models\Message;
 use App\Models\User;
 use App\Services\Agents\AgentContext;
 use App\Services\Agents\AgentNotes;
+use App\Services\AuditLogger;
 use App\Services\MessagePoster;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
@@ -31,7 +32,11 @@ class AgentRequestController extends Controller
 
     public const MAX_ATTEMPTS = 2;
 
-    public function __construct(private readonly AgentNotes $notes, private readonly MessagePoster $poster) {}
+    public function __construct(
+        private readonly AgentNotes $notes,
+        private readonly MessagePoster $poster,
+        private readonly AuditLogger $audit,
+    ) {}
 
     public function claim(Request $request): JsonResponse|Response
     {
@@ -62,6 +67,7 @@ class AgentRequestController extends Controller
             }
             if ($claimed->status === AgentRequest::FAILED) {
                 // The question was deleted before anyone looked at it: nothing to answer. Try the next.
+                $this->audit->recordAgentRequest($claimed);
                 $claimed = null;
             }
         }
@@ -101,7 +107,9 @@ class AgentRequestController extends Controller
         }
 
         // Conditional: a stale release since the claim must not be overwritten.
-        AgentRequest::whereKey($agentRequest->id)->where('status', AgentRequest::CLAIMED)->update(['status' => AgentRequest::DONE]);
+        if (AgentRequest::whereKey($agentRequest->id)->where('status', AgentRequest::CLAIMED)->update(['status' => AgentRequest::DONE]) === 1) {
+            $this->audit->recordAgentRequest($agentRequest->setAttribute('status', AgentRequest::DONE));
+        }
         $this->typing($agentRequest, false);
 
         return $this->replied($message);
@@ -145,6 +153,7 @@ class AgentRequestController extends Controller
                 AgentRequest::whereKey($request->id)->where('status', AgentRequest::CLAIMED)->update(['status' => AgentRequest::PENDING]);
             } elseif (AgentRequest::whereKey($request->id)->where('status', AgentRequest::CLAIMED)->update(['status' => AgentRequest::FAILED, 'error' => 'timeout']) === 1) {
                 $request->status = AgentRequest::FAILED;
+                $this->audit->recordAgentRequest($request);
                 $this->note($agent, $request);
                 $this->typing($request, false);
             }
@@ -154,6 +163,7 @@ class AgentRequestController extends Controller
     private function giveUp(AgentRequest $request, string $code): void
     {
         $request->update(['status' => AgentRequest::FAILED, 'error' => $code]);
+        $this->audit->recordAgentRequest($request);
         $this->note(Agent::with('user')->findOrFail($request->agent_user_id), $request);
         $this->typing($request, false);
     }
@@ -162,6 +172,7 @@ class AgentRequestController extends Controller
     private function gone(AgentRequest $request): JsonResponse
     {
         $request->update(['status' => AgentRequest::FAILED, 'error' => 'gone']);
+        $this->audit->recordAgentRequest($request);
         $this->typing($request, false);
 
         return response()->json(['error' => 'gone'], 409);

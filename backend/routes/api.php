@@ -96,6 +96,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/users', [AdminController::class, 'users']);
             Route::get('/users/banned', [AdminController::class, 'bannedUsers']);
             Route::get('/channels', [AdminController::class, 'channels']);
+            Route::get('/agents', [AdminController::class, 'agents']);
 
             Route::middleware('throttle:admin-writes')->group(function () {
                 Route::post('/users/{id}/ban', [AdminController::class, 'ban'])->whereNumber('id');
@@ -103,6 +104,7 @@ Route::prefix('v1')->group(function () {
                 Route::delete('/messages/{id}', [AdminController::class, 'destroyMessage'])->whereNumber('id');
                 Route::delete('/files/{id}', [AdminController::class, 'destroyFile'])->whereNumber('id');
                 Route::post('/channels/{id}/lock', [AdminController::class, 'lock'])->whereNumber('id');
+                Route::post('/agents/{slug}/enabled', [AdminController::class, 'agentEnabled']);
             });
         });
     });

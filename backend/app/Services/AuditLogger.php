@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Contracts\AdminNotifier;
+use App\Models\AgentRequest;
 use App\Models\AuditLog;
 use Illuminate\Contracts\Redis\Factory as RedisFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -50,6 +51,19 @@ class AuditLogger
 
     public const DEMO_RESET = 'demo.reset';
 
+    /** An administrator switched an agent on or off (target: the agent). */
+    public const AGENT_TOGGLED = 'agent.toggled';
+
+    /**
+     * One per request, when it reaches its final state (target: the AgentRequest, which holds
+     * the agent, the requester and the channel; never the message text).
+     */
+    public const AGENT_REQUEST_DONE = 'agent.request_done';
+
+    public const AGENT_REQUEST_FAILED = 'agent.request_failed';
+
+    public const AGENT_REQUEST_REFUSED = 'agent.request_refused';
+
     /** Actions the administrators hear about as they happen, with their alert level. */
     private const ALERTS = [
         self::USER_BANNED => 'warning',
@@ -60,6 +74,7 @@ class AuditLogger
         self::FILE_MODERATED_DELETE => 'warning',
         self::CHANNEL_LOCKED => 'warning',
         self::CHANNEL_UNLOCKED => 'info',
+        self::AGENT_TOGGLED => 'info',
     ];
 
     public function __construct(
@@ -100,6 +115,16 @@ class AuditLogger
         if (str_starts_with($action, self::SIGN_IN_FAILED) && $entry->ip !== null) {
             $this->countFailedSignIn($entry->ip);
         }
+    }
+
+    /** The final state of an agent request (done, failed or refused), once the caller has just set it. */
+    public function recordAgentRequest(AgentRequest $request): void
+    {
+        $this->record(match ($request->status) {
+            AgentRequest::DONE => self::AGENT_REQUEST_DONE,
+            AgentRequest::REFUSED => self::AGENT_REQUEST_REFUSED,
+            default => self::AGENT_REQUEST_FAILED,
+        }, $request);
     }
 
     /**

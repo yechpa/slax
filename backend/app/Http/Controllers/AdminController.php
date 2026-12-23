@@ -3,17 +3,22 @@
 namespace App\Http\Controllers;
 
 use App\Http\Resources\MessageResource;
+use App\Models\Agent;
+use App\Models\AgentRequest;
 use App\Models\AuditLog;
 use App\Models\Channel;
 use App\Models\File;
 use App\Models\Message;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\Agents\AgentLimits;
+use App\Services\AuditLogger;
 use App\Services\Moderation;
 use App\Services\ServiceStatus;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
 
 /**
@@ -34,7 +39,11 @@ class AdminController extends Controller
 
     public const MAX_ACCOUNTS_LISTED = 200;
 
-    public function __construct(private readonly Moderation $moderation) {}
+    public function __construct(
+        private readonly Moderation $moderation,
+        private readonly AuditLogger $audit,
+        private readonly AgentLimits $agentLimits,
+    ) {}
 
     /** POST /admin/users/{id}/ban {banned?: bool = true}: idempotent; false lifts the ban. */
     public function ban(Request $request, int $id): JsonResponse
@@ -162,6 +171,51 @@ class AdminController extends Controller
         return response()->json(['id' => $channel->id, 'name' => $channel->name, 'locked' => $channel->isLocked()]);
     }
 
+    /** GET /admin/agents: each agent, on or off, with today's requests (the day runs in Asia/Jerusalem). */
+    public function agents(): JsonResponse
+    {
+        $agents = Agent::with('user:id,name')->orderBy('user_id')->get();
+
+        return response()->json($agents->map(fn (Agent $agent) => $this->agentItem($agent))->all());
+    }
+
+    /** POST /admin/agents/{slug}/enabled {enabled: bool}: idempotent, audited when it changes. */
+    public function agentEnabled(Request $request, string $slug): JsonResponse
+    {
+        $data = $request->validate(['enabled' => ['required', 'boolean']]);
+        $agent = Agent::with('user:id,name')->where('slug', $slug)->firstOrFail();
+
+        $agent->enabled = (bool) $data['enabled'];
+        if ($agent->isDirty('enabled')) {
+            $agent->save();
+            $this->audit->record(AuditLogger::AGENT_TOGGLED, $agent);
+        }
+
+        return response()->json($this->agentItem($agent));
+    }
+
+    /** @return array<string, mixed> */
+    private function agentItem(Agent $agent): array
+    {
+        $counts = AgentRequest::where('agent_user_id', $agent->user_id)
+            ->where('created_at', '>=', $this->agentLimits->startOfToday())
+            ->selectRaw('status, count(*) as total')
+            ->groupBy('status')
+            ->pluck('total', 'status');
+
+        return [
+            'slug' => $agent->slug,
+            'name' => $agent->user->name,
+            'enabled' => $agent->enabled,
+            'today' => [
+                'pending' => (int) ($counts[AgentRequest::PENDING] ?? 0) + (int) ($counts[AgentRequest::CLAIMED] ?? 0),
+                'done' => (int) ($counts[AgentRequest::DONE] ?? 0),
+                'failed' => (int) ($counts[AgentRequest::FAILED] ?? 0),
+                'refused' => (int) ($counts[AgentRequest::REFUSED] ?? 0),
+            ],
+        ];
+    }
+
     /** GET /admin/audit?page=&per_page=: newest first. */
     public function audit(Request $request): JsonResponse
     {
@@ -181,6 +235,8 @@ class AdminController extends Controller
         $entries = $entries->take($perPage);
 
         $labels = [
+            'agent' => User::whereKey($entries->where('target_type', 'agent')->pluck('target_id'))->pluck('name', 'id'),
+            'agent_request' => $this->agentRequestLabels($entries->where('target_type', 'agent_request')->pluck('target_id')),
             'user' => User::whereKey($entries->where('target_type', 'user')->pluck('target_id'))->pluck('name', 'id'),
             'channel' => Channel::whereKey($entries->where('target_type', 'channel')->pluck('target_id'))->pluck('name', 'id'),
         ];
@@ -203,6 +259,31 @@ class AdminController extends Controller
             'per_page' => $perPage,
             'has_more' => $hasMore,
         ]);
+    }
+
+    /**
+     * "General Claude · Alice · #team": who was asked, by whom, where. Names only, never the message.
+     *
+     * @param  Collection<int, int>  $ids
+     * @return array<int, string>
+     */
+    private function agentRequestLabels(Collection $ids): array
+    {
+        if ($ids->isEmpty()) {
+            return [];
+        }
+
+        return AgentRequest::with(['requester:id,name', 'channel:id,name,kind'])
+            ->whereKey($ids)
+            ->get()
+            ->mapWithKeys(fn (AgentRequest $request) => [$request->id => implode(' · ', [
+                User::whereKey($request->agent_user_id)->value('name'),
+                $request->requester->name,
+                $request->channel->kind === Channel::KIND_PUBLIC || $request->channel->kind === Channel::KIND_PRIVATE
+                    ? '#'.$request->channel->name
+                    : $request->channel->kind,
+            ])])
+            ->all();
     }
 
     /** GET /admin/status: each service ok or degraded, with its probe's latency. */

@@ -6,6 +6,7 @@ use App\Models\Agent;
 use App\Models\AgentRequest;
 use App\Models\Channel;
 use App\Models\Message;
+use App\Services\AuditLogger;
 use App\Services\Push\Mentions;
 use Throwable;
 
@@ -22,6 +23,7 @@ class AgentRouter
     public function __construct(
         private readonly AgentLimits $limits,
         private readonly AgentNotes $notes,
+        private readonly AuditLogger $audit,
     ) {}
 
     public function route(Message $message): void
@@ -104,7 +106,11 @@ class AgentRouter
             ['agent_user_id' => $attributes['agent_user_id'], 'message_id' => $attributes['message_id']],
             $attributes + ['status' => AgentRequest::REFUSED, 'error' => $reason],
         );
-        if ($withNote && $request->wasRecentlyCreated) {
+        if (! $request->wasRecentlyCreated) {
+            return;
+        }
+        $this->audit->recordAgentRequest($request);
+        if ($withNote) {
             $this->notes->post($agent, $request, $reason);
         }
     }

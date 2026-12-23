@@ -175,6 +175,14 @@ export interface AdminChannel {
   member_count: number
 }
 
+/** GET /admin/agents, POST /admin/agents/{slug}/enabled: an agent with today's requests. */
+export interface AdminAgent {
+  slug: string
+  name: string
+  enabled: boolean
+  today: { pending: number; done: number; failed: number; refused: number }
+}
+
 export type TaskVisibility = 'public' | 'private'
 
 /** GET /tasks/inbox, /tasks/by-me, /task-lists/{id}/tasks, POST /tasks… (TaskResource). */
