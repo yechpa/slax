@@ -237,3 +237,19 @@ test('a copy added later follows the group: a later edit reaches it, and its tit
     asUser($me)->patchJson("/api/v1/tasks/{$mine->id}", ['visibility' => 'private'])->assertOk();
     expect(Task::pluck('visibility')->unique()->all())->toBe(['private'])->and(Task::pluck('group_id')->unique()->count())->toBe(1);
 });
+
+test('an agent cannot be given a task, on create, assign or edit', function () {
+    $this->artisan('slax:agents:install')->assertExitCode(0);
+    $agent = User::where('account_type', User::ACCOUNT_AGENT)->firstOrFail();
+    $me = User::factory()->create();
+
+    asUser($me)->postJson('/api/v1/tasks', ['title' => 'X', 'visibility' => 'private', 'assignee_ids' => [$agent->id]])
+        ->assertUnprocessable()->assertJson(['error' => 'invalid_assignee']);
+
+    $task = asUser($me)->postJson('/api/v1/tasks', ['title' => 'Y', 'visibility' => 'private'])->assertCreated()->json('id');
+    asUser($me)->postJson("/api/v1/tasks/{$task}/assign", ['assignee_ids' => [$agent->id]])
+        ->assertUnprocessable()->assertJson(['error' => 'invalid_assignee']);
+    asUser($me)->patchJson("/api/v1/tasks/{$task}", ['assignee_id' => $agent->id])
+        ->assertUnprocessable()->assertJson(['error' => 'invalid_assignee']);
+    expect(Task::where('assignee_id', $agent->id)->count())->toBe(0);
+});

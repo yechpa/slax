@@ -19,12 +19,17 @@ class AgentContext
         $message = Message::findOrFail($request->message_id);
 
         if ($message->parent_id !== null) {
-            // In a thread: the root and its replies up to this message.
-            $messages = self::display()
-                ->where(fn ($q) => $q->whereKey($message->parent_id)->orWhere('parent_id', $message->parent_id))
+            // In a thread: the root, then the last replies up to and including this message.
+            $limit = Agent::findOrFail($request->agent_user_id)->context_messages;
+            $replies = self::display()
+                ->where('parent_id', $message->parent_id)
                 ->where('id', '<=', $message->id)
-                ->orderBy('id')
-                ->get();
+                ->orderByDesc('id')
+                ->limit($limit)
+                ->get()
+                ->reverse();
+            $root = self::display()->whereKey($message->parent_id)->get();
+            $messages = $root->concat($replies);
         } else {
             $limit = Agent::findOrFail($request->agent_user_id)->context_messages;
             $messages = self::display()

@@ -435,3 +435,90 @@ test('a person with a real access token cannot call the people API', function ()
 test('a person with a session still uses the people API', function () {
     asUser($this->alice)->getJson('/api/v1/channels')->assertOk();
 });
+
+test('a thread context is the root and the last replies only, up to the message', function () {
+    $channel = publicChannel($this->alice);
+    $root = speak($this->alice, $channel, 'root');
+    foreach (range(1, 25) as $i) {
+        speak($this->alice, $channel, "reply $i", $root->id);
+    }
+    ask($this->alice, $channel, '@General in thread', $this->general, $root->id);
+    speak($this->alice, $channel, 'reply after', $root->id);
+    asAgent($this->general);
+
+    $context = $this->postJson('/api/v1/agent/requests/claim')->assertOk()->json('context');
+
+    $bodies = array_column($context, 'body');
+    expect($bodies)->toHaveCount(21)
+        ->and($bodies[0])->toBe('root')
+        ->and($bodies[1])->toBe('reply 7')
+        ->and($bodies[19])->toBe('reply 25')
+        ->and($bodies[20])->toBe('@General in thread');
+});
+
+test('a pending request older than 60 minutes expires with the failed note at claim time', function () {
+    $channel = publicChannel($this->alice);
+    $old = ask($this->alice, $channel, '@General old', $this->general);
+    $this->travel(61)->minutes();
+    $fresh = ask($this->alice, $channel, '@General fresh', $this->general);
+    asAgent($this->general);
+
+    $this->postJson('/api/v1/agent/requests/claim')->assertOk()->assertJsonPath('id', $fresh->id);
+
+    $old->refresh();
+    expect($old->status)->toBe(AgentRequest::FAILED)->and($old->error)->toBe('expired');
+    $note = Message::where('user_id', $this->general->user_id)->sole();
+    expect($note->parent_id)->toBe($old->thread_root_id)->and($note->body)->toBe(__('agents.failed', [], 'en'));
+});
+
+test('a pending request younger than 60 minutes is still claimed', function () {
+    $channel = publicChannel($this->alice);
+    $request = ask($this->alice, $channel, '@General waiting', $this->general);
+    $this->travel(59)->minutes();
+    asAgent($this->general);
+
+    $this->postJson('/api/v1/agent/requests/claim')->assertOk()->assertJsonPath('id', $request->id);
+});
+
+test('a failure posts no note when the question is gone', function () {
+    $channel = publicChannel($this->alice);
+    $request = ask($this->alice, $channel, '@General doomed', $this->general);
+    asAgent($this->general);
+    $this->postJson('/api/v1/agent/requests/claim')->assertOk();
+    asUser($this->alice)->deleteJson("/api/v1/messages/{$request->message_id}")->assertOk();
+    asAgent($this->general);
+
+    $this->postJson("/api/v1/agent/requests/{$request->id}/fail", ['code' => 'error'])->assertNoContent();
+
+    expect($request->fresh()->status)->toBe(AgentRequest::FAILED)
+        ->and(Message::where('user_id', $this->general->user_id)->count())->toBe(0);
+});
+
+test('an expiry posts no note when the thread root is gone', function () {
+    $channel = publicChannel($this->alice);
+    $root = speak($this->alice, $channel, 'root');
+    $request = ask($this->alice, $channel, '@General in thread', $this->general, $root->id);
+    $this->travel(61)->minutes();
+    $root->forceFill(['deleted_at' => now()])->save();
+    asAgent($this->general);
+
+    $this->postJson('/api/v1/agent/requests/claim')->assertNoContent();
+
+    expect(Message::where('user_id', $this->general->user_id)->count())->toBe(0);
+});
+
+test('a stale give-up posts no note when the question is gone', function () {
+    $channel = publicChannel($this->alice);
+    $request = ask($this->alice, $channel, '@General slow', $this->general);
+    asAgent($this->general);
+    $this->postJson('/api/v1/agent/requests/claim')->assertOk();
+    $this->travel(7)->minutes();
+    $this->postJson('/api/v1/agent/requests/claim')->assertOk();
+    $this->travel(7)->minutes();
+    Message::whereKey($request->message_id)->update(['deleted_at' => now()]);
+
+    $this->postJson('/api/v1/agent/requests/claim')->assertNoContent();
+
+    expect($request->fresh()->error)->toBe('timeout')
+        ->and(Message::where('user_id', $this->general->user_id)->count())->toBe(0);
+});

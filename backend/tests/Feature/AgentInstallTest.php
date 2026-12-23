@@ -37,20 +37,34 @@ test('install creates both agents once', function () {
         ->and($claudette->user->avatar_url)->toBe('/agents/claudette.svg');
 });
 
-test('install refuses without an owner e-mail', function () {
+test('install creates General Claude alone, with a warning, when the owner e-mail is unset', function () {
     config(['slax.agents.claudette_owner_email' => null]);
 
-    $this->artisan('slax:agents:install')->assertExitCode(1);
+    $this->artisan('slax:agents:install')->expectsOutputToContain('Claudette skipped')->assertExitCode(0);
 
-    expect(User::where('account_type', 'agent')->count())->toBe(0);
+    expect(User::where('account_type', 'agent')->count())->toBe(1)
+        ->and(Agent::bySlug(Agent::GENERAL))->not->toBeNull()
+        ->and(Agent::bySlug(Agent::CLAUDETTE))->toBeNull();
 });
 
-test('install refuses an unknown owner e-mail', function () {
+test('install creates General Claude alone, with a warning, when the owner e-mail is unknown', function () {
     config(['slax.agents.claudette_owner_email' => 'nobody@example.test']);
 
-    $this->artisan('slax:agents:install')->assertExitCode(1);
+    $this->artisan('slax:agents:install')->expectsOutputToContain('Claudette skipped')->assertExitCode(0);
 
-    expect(User::where('account_type', 'agent')->count())->toBe(0);
+    expect(User::where('account_type', 'agent')->count())->toBe(1)
+        ->and(Agent::bySlug(Agent::CLAUDETTE))->toBeNull();
+});
+
+test('install adds Claudette later once her owner exists', function () {
+    config(['slax.agents.claudette_owner_email' => null]);
+    $this->artisan('slax:agents:install')->assertExitCode(0);
+    config(['slax.agents.claudette_owner_email' => 'owner@example.test']);
+
+    $this->artisan('slax:agents:install')->assertExitCode(0);
+
+    expect(User::where('account_type', 'agent')->count())->toBe(2)
+        ->and(Agent::bySlug(Agent::CLAUDETTE)->owner_user_id)->toBe($this->owner->id);
 });
 
 test('token prints a token with the agent ability and revokes the old one', function () {

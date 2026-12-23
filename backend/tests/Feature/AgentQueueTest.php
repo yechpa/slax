@@ -283,3 +283,43 @@ test('the owner\'s request counts toward the 200 and others are then refused', f
         ->and(Message::where('parent_id', $message->id)->where('user_id', $this->general->user_id)->sole()->body)
         ->toBe('You have used today\'s questions to General Claude. Try again tomorrow.');
 });
+
+test('a banned agent is refused like a disabled one, not queued', function () {
+    $this->general->user->forceFill(['banned_at' => now()])->save();
+    $channel = publicChannel($this->alice);
+
+    $message = say($this->alice, $channel, '@General anyone?');
+
+    $request = requestsFor($this->general)->where('message_id', $message->id)->sole();
+    expect($request->status)->toBe(AgentRequest::REFUSED)->and($request->error)->toBe('off');
+    expect(Message::where('parent_id', $message->id)->where('user_id', $this->general->user_id)->sole()->body)
+        ->toBe('General Claude is off for now.');
+});
+
+test('the limit note is posted once per requester per day', function () {
+    $channel = publicChannel($this->alice);
+    for ($i = 1; $i <= 20; $i++) {
+        say($this->alice, $channel, "@General question $i");
+    }
+    $first = say($this->alice, $channel, '@General question 21');
+    $second = say($this->alice, $channel, '@General question 22');
+
+    expect(requestsFor($this->general)->where('message_id', $second->id)->sole()->status)->toBe(AgentRequest::REFUSED)
+        ->and(Message::where('user_id', $this->general->user_id)->pluck('parent_id')->all())->toBe([$first->id]);
+
+    // Someone else gets their own note; the next day Alice gets hers again.
+    $bob = User::factory()->create();
+    $channel->addMember($bob);
+    foreach (range(1, 20) as $i) {
+        say($bob, $channel, "@General bob $i");
+    }
+    $bobRefused = say($bob, $channel, '@General bob 21');
+    expect(Message::where('parent_id', $bobRefused->id)->where('user_id', $this->general->user_id)->count())->toBe(1);
+
+    $this->travel(1)->day();
+    foreach (range(1, 20) as $i) {
+        say($this->alice, $channel, "@General later $i");
+    }
+    $later = say($this->alice, $channel, '@General later 21');
+    expect(Message::where('parent_id', $later->id)->where('user_id', $this->general->user_id)->count())->toBe(1);
+});

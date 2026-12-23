@@ -32,6 +32,9 @@ class AgentRequestController extends Controller
 
     public const MAX_ATTEMPTS = 2;
 
+    /** A request nobody picked up within this many minutes is given up on. */
+    public const EXPIRE_MINUTES = 60;
+
     public function __construct(
         private readonly AgentNotes $notes,
         private readonly MessagePoster $poster,
@@ -42,6 +45,7 @@ class AgentRequestController extends Controller
     {
         $agent = Agent::with('user')->findOrFail($request->user()->id);
         $this->releaseStale($agent);
+        $this->expirePending($agent);
 
         $claimed = null;
         while ($claimed === null) {
@@ -160,6 +164,24 @@ class AgentRequestController extends Controller
         }
     }
 
+    /** Waiting too long (the worker was down): failed with the usual note rather than answered hours late. */
+    private function expirePending(Agent $agent): void
+    {
+        $old = AgentRequest::where('agent_user_id', $agent->user_id)
+            ->where('status', AgentRequest::PENDING)
+            ->where('created_at', '<', now()->subMinutes(self::EXPIRE_MINUTES))
+            ->orderBy('id')
+            ->get();
+
+        foreach ($old as $request) {
+            if (AgentRequest::whereKey($request->id)->where('status', AgentRequest::PENDING)->update(['status' => AgentRequest::FAILED, 'error' => 'expired']) === 1) {
+                $request->status = AgentRequest::FAILED;
+                $this->audit->recordAgentRequest($request);
+                $this->note($agent, $request);
+            }
+        }
+    }
+
     private function giveUp(AgentRequest $request, string $code): void
     {
         $request->update(['status' => AgentRequest::FAILED, 'error' => $code]);
@@ -187,6 +209,10 @@ class AgentRequestController extends Controller
     /** A note that cannot be posted (the agent left the channel) must not turn a failure report into an error. */
     private function note(Agent $agent, AgentRequest $request): void
     {
+        // Nobody left to read it: the question or its thread is deleted.
+        if ($this->isGone($request)) {
+            return;
+        }
         try {
             $this->notes->post($agent, $request->load('requester', 'channel'), 'failed');
         } catch (Throwable $e) {

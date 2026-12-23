@@ -59,6 +59,18 @@ async function search(text: string) {
 }
 
 describe('assign dialog', () => {
+  it('never offers an agent', async () => {
+    const claude = { id: 9, name: 'dana-claude', avatar_url: null, is_agent: true }
+    const { routes } = server({ 'GET /api/v1/users': () => ({ body: [claude, DANA] }) })
+    app = await mountApp(routes, '/tasks/l/1')
+    await settle()
+    await openAssign('review the slides')
+
+    await search('da')
+
+    expect([...dialog()!.querySelectorAll('[role="option"] .people-picker__name')].map((o) => plain(o.textContent))).toEqual(['dana'])
+  })
+
   it('assigning sends assignee_id and the task leaves my list view', async () => {
     const { routes } = server()
     app = await mountApp(routes, '/tasks/l/1')

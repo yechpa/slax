@@ -21,21 +21,14 @@ class AgentsInstall extends Command
 
     public function handle(): int
     {
-        $email = trim((string) config('slax.agents.claudette_owner_email'));
-        if ($email === '') {
-            $this->error('SLAX_CLAUDETTE_OWNER_EMAIL is not set: Claudette needs an owner.');
-
-            return self::FAILURE;
-        }
-        $owner = User::whereRaw('lower(email) = ?', [strtolower($email)])->where('account_type', '!=', User::ACCOUNT_AGENT)->first();
-        if ($owner === null) {
-            $this->error("No user has the e-mail {$email}: the owner must sign in once first.");
-
-            return self::FAILURE;
-        }
+        // General Claude needs nobody; Claudette needs her owner, and is skipped (with a warning) without one.
+        $owner = $this->owner();
 
         DB::transaction(function () use ($owner) {
             foreach (self::AGENTS as $slug => $spec) {
+                if ($slug === Agent::CLAUDETTE && $owner === null) {
+                    continue;
+                }
                 $existing = Agent::bySlug($slug);
                 $user = $existing?->user ?? new User;
                 $user->fill([
@@ -53,8 +46,25 @@ class AgentsInstall extends Command
             }
         });
 
-        $this->info('Agents installed: General Claude, Claudette.');
+        $this->info($owner === null ? 'Agents installed: General Claude.' : 'Agents installed: General Claude, Claudette.');
 
         return self::SUCCESS;
+    }
+
+    /** Claudette's owner, or null after a warning saying why she is skipped. */
+    private function owner(): ?User
+    {
+        $email = trim((string) config('slax.agents.claudette_owner_email'));
+        if ($email === '') {
+            $this->warn('Claudette skipped: SLAX_CLAUDETTE_OWNER_EMAIL is not set (Claudette needs an owner).');
+
+            return null;
+        }
+        $owner = User::whereRaw('lower(email) = ?', [strtolower($email)])->where('account_type', '!=', User::ACCOUNT_AGENT)->first();
+        if ($owner === null) {
+            $this->warn("Claudette skipped: no user has the e-mail {$email} (the owner must sign in once first).");
+        }
+
+        return $owner;
     }
 }

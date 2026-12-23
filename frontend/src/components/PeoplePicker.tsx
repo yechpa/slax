@@ -36,9 +36,11 @@ type Props = {
   /** Why no more can be picked ("7 people at most."). */
   fullText?: string
   disabled?: boolean
+  /** Agents are not offered (they cannot be given tasks). */
+  peopleOnly?: boolean
 }
 
-export function PeoplePicker({ label, placeholder, hint, selected, onSelect, onRemove, exclude = [], notInChannel, full = false, fullText, disabled = false }: Props) {
+export function PeoplePicker({ label, placeholder, hint, selected, onSelect, onRemove, exclude = [], notInChannel, full = false, fullText, disabled = false, peopleOnly = false }: Props) {
   const chat = useChat()
   const channel = useRef(notInChannel)
   channel.current = notInChannel
@@ -50,7 +52,7 @@ export function PeoplePicker({ label, placeholder, hint, selected, onSelect, onR
   const listId = useId()
   const state = search.state.value
   const skip = new Set([...exclude, ...selected.map((p) => p.id)])
-  const options = state.results.filter((person) => !skip.has(person.id))
+  const options = state.results.filter((person) => !skip.has(person.id) && !(peopleOnly && person.is_agent))
   const open = text.trim() !== ''
   useTrackPresence('people-picker', options.map((p) => p.id))
 

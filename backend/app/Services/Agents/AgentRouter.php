@@ -74,7 +74,8 @@ class AgentRouter
             'requester_id' => $message->user_id,
         ];
 
-        if (! $agent->enabled) {
+        // A banned agent is as good as off.
+        if (! $agent->enabled || $agent->user->isBanned()) {
             // The first refusal of the day in this thread explains; the next ones stay quiet.
             $noteDue = ! AgentRequest::where('agent_user_id', $agent->user_id)
                 ->where('channel_id', $channel->id)
@@ -88,7 +89,14 @@ class AgentRouter
             return;
         }
         if (! $this->limits->allows($agent, $message->user)) {
-            $this->refuse($agent, $attributes, 'limit', true);
+            // One explanation per person and day: the next refusals are stored quietly.
+            $noteDue = ! AgentRequest::where('agent_user_id', $agent->user_id)
+                ->where('requester_id', $message->user_id)
+                ->where('status', AgentRequest::REFUSED)
+                ->where('error', 'limit')
+                ->where('created_at', '>=', $this->limits->startOfToday())
+                ->exists();
+            $this->refuse($agent, $attributes, 'limit', $noteDue);
 
             return;
         }

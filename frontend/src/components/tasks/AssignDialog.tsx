@@ -74,6 +74,7 @@ export function AssignDialog({ task, also = false, onClose }: { task: Task; also
         hint={t(also ? 'tasks.assignAlso.hint' : 'tasks.assign.hint')}
         selected={people}
         exclude={[task.assignee.id]}
+        peopleOnly
         full={people.length >= limit}
         fullText={also ? t('tasks.manyAssignees', { count: MAX_ASSIGNEES }) : t('tasks.oneAssignee')}
         disabled={busy}
