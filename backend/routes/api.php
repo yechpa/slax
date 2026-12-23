@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AdminController;
+use App\Http\Controllers\AgentRequestController;
 use App\Http\Controllers\ChannelController;
 use App\Http\Controllers\DirectChannelController;
 use App\Http\Controllers\FileController;
@@ -20,6 +21,13 @@ Route::prefix('v1')->group(function () {
     Route::get('/health', fn () => response()->json(['status' => 'ok']));
 
     Route::post('/auth/google/start', [GoogleAuthController::class, 'start'])->middleware('throttle:auth-start');
+
+    // The agents' workers (an agent's Sanctum token with the `agent` ability), not people.
+    Route::prefix('agent')->middleware(['auth:sanctum', 'agent', 'throttle:agent'])->group(function () {
+        Route::post('/requests/claim', [AgentRequestController::class, 'claim']);
+        Route::post('/requests/{id}/reply', [AgentRequestController::class, 'reply'])->whereNumber('id');
+        Route::post('/requests/{id}/fail', [AgentRequestController::class, 'fail'])->whereNumber('id');
+    });
 
     Route::middleware(['auth:sanctum', 'not-banned'])->group(function () {
         Route::post('/auth/logout', [GoogleAuthController::class, 'logout']);

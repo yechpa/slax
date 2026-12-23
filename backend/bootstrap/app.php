@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureAgent;
 use App\Http\Middleware\EnsureNotBanned;
 use App\Policies\ChannelPolicy;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -21,7 +22,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // API routes share the SPA's session cookie (Sanctum "stateful" requests).
         $middleware->statefulApi();
-        $middleware->alias(['not-banned' => EnsureNotBanned::class]);
+        $middleware->alias(['not-banned' => EnsureNotBanned::class, 'agent' => EnsureAgent::class]);
         // Message bodies keep their edge bidi marks (RLM, LRM, ALM), which TrimStrings would strip;
         // MessageController trims plain whitespace itself.
         $middleware->trimStrings(except: ['body']);
