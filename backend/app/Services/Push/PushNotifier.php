@@ -20,7 +20,7 @@ use App\Services\PresenceService;
  *  - dm: everyone in a direct or group conversation.
  * One notification per person, the first reason that applies in that order.
  *
- * Never: the author; a banned account; someone not (or no longer) a member; anyone online right
+ * Never: the author; a banned account; an agent; someone not (or no longer) a member; anyone online right
  * now. The server does not know whether a tab is visible, so that is the presence state
  * `online` (PresenceService): a heartbeat in the last 60 s and an interaction with Slax in the
  * last 5 minutes, on any device. `away` (a tab open without interaction for 5 minutes, e.g. in
@@ -43,6 +43,7 @@ class PushNotifier
         $members = $channel->members()
             ->where('users.id', '!=', $author->id)
             ->whereNull('users.banned_at')
+            ->where('users.account_type', '!=', User::ACCOUNT_AGENT)
             ->pluck('users.name', 'users.id')
             ->all();
         if ($members === []) {
@@ -101,7 +102,7 @@ class PushNotifier
             return 0;
         }
         $assignee = User::find($task->assignee_id);
-        if ($assignee === null || $assignee->isBanned()
+        if ($assignee === null || $assignee->isBanned() || $assignee->isAgent()
             || $this->presence->stateOf($assignee->id) === PresenceState::Online->value) {
             return 0;
         }

@@ -25,7 +25,7 @@ use Illuminate\Support\Carbon;
  *  - `presence:active:{user}`, TTL 5 min, refreshed by heartbeats with `active`: the last interaction.
  *
  * online = connected and interacted less than 5 minutes ago; away = connected without a recent
- * interaction; offline = no heartbeat for 60 s, or banned. The stored times are checked against the
+ * interaction; offline = no heartbeat for 60 s, banned, or an agent. The stored times are checked against the
  * application clock as well as the TTLs, so tests can move time with Carbon::setTestNow().
  */
 class PresenceService
@@ -83,11 +83,13 @@ class PresenceService
         }
         $values = $this->redis()->mget($keys);
         $banned = array_flip(User::whereIn('id', $userIds)->whereNotNull('banned_at')->pluck('id')->all());
+        // Agents are never present, whatever Redis holds.
+        $agents = array_flip(User::whereIn('id', $userIds)->where('account_type', User::ACCOUNT_AGENT)->pluck('id')->all());
         $now = Carbon::now()->getTimestamp();
 
         $states = [];
         foreach ($userIds as $i => $id) {
-            $state = isset($banned[$id])
+            $state = isset($banned[$id]) || isset($agents[$id])
                 ? PresenceState::Offline
                 : $this->stateAt($now, $values[2 * $i], $values[2 * $i + 1]);
             $states[$id] = $state->value;
