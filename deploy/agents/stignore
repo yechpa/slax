@@ -1,0 +1,19 @@
+// Syncthing ignore file (.stignore) for the memory copy shared between the laptop's ~/.claude
+// and yechpux:~/.slax-agents/claudette/claude-home. Only the global CLAUDE.md and each project's
+// memory/ folder cross. Never transcripts, .claude.json, settings, credentials, history: Claude
+// Code also writes its own state files into that folder, and none of them may leave a machine.
+// Syncthing applies the first matching line; a "*" never matches across a "/".
+
+// Scratch-workspace projects: ignored whole, memory included.
+/projects/-home-yechpa--config-Claude-scratch-*
+
+// Kept: the global instructions, the projects folder, and each project's memory folder
+// (Claudette writes projects/-claudette/memory/; the laptop's own memories travel the other way).
+!/CLAUDE.md
+!/projects
+!/projects/*/memory
+
+// Ignored: whatever else sits in a project folder (transcripts, settings...), then the rest of
+// the top level (.claude.json, settings.json, .credentials.json, history.jsonl...).
+/projects/*/*
+/*

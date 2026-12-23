@@ -438,7 +438,7 @@ sudo deploy/dev/create-secrets.sh
 It generates `APP_KEY`, `DB_PASSWORD`, `REDIS_PASSWORD`, `REVERB_APP_KEY`,
 `REVERB_APP_SECRET` and the MinIO keys (`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`), and
 asks, without echo, for `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `TURNSTILE_SITE_KEY`,
-`TURNSTILE_SECRET`, then optionally `ADMIN_EMAILS`, `TELEGRAM_BOT_TOKEN`,
+`TURNSTILE_SECRET`, then optionally `ADMIN_EMAILS`, `SLAX_CLAUDETTE_OWNER_EMAIL`, `TELEGRAM_BOT_TOKEN`,
 `TELEGRAM_CHAT_ID` (Enter skips). Values go to kubectl as files in a private temporary
 directory that is deleted afterwards.
 
@@ -454,6 +454,7 @@ directory that is deleted afterwards.
 | `TURNSTILE_SITE_KEY` | yes (public, sent to browsers) | the page |
 | `TURNSTILE_SECRET` | yes | Laravel |
 | `ADMIN_EMAILS` | no | administrators |
+| `SLAX_CLAUDETTE_OWNER_EMAIL` | no (no Claudette without it) | the one person Claudette answers (`slax:agents:install`) |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | no (no alerts without them) | alerts |
 
 ## 9. GitHub: environment, secrets, packages

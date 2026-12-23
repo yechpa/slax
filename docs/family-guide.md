@@ -12,7 +12,7 @@
 > `admin.action.user.made_demo`.
 > Likewise the task lists: every `tasks.*` key and `nav.tasks` in `he.json`, the Hebrew lines
 > of `backend/lang/he/push.php` (`title_task`, `body_task`) and `backend/lang/he/tasks.php`,
-> and part 7 below in Hebrew.
+> and part 7 below in Hebrew. Also part 8 (General Claude) in Hebrew.
 
 <a id="english"></a>
 
@@ -118,6 +118,22 @@ lists.
   them.
 - No dates, reminders or comments on tasks.
 
+### 8. General Claude
+
+**General Claude** is an AI assistant that is a member of Slax (its name has a small **AI**
+badge). Ask it a question, or bring it into a conversation to give its opinion: write
+`@General` in a channel (it joins a public channel by itself), or open a direct message with
+it. It answers in a thread, in your language, in a few sentences.
+
+- **20 questions a day** each (and 200 a day for everyone together). Past that, it says so
+  and you try again tomorrow (the day ends at midnight, Israel time).
+- It has **no memory** and no access to anything but the conversation: it does not remember
+  yesterday and cannot open files or links. Do not count on it to be right: check what matters.
+- **What it reads goes to Anthropic** (the company that makes Claude): the last messages of the
+  place where you called it, or the whole thread. Do not call it where there is something you
+  would not send to a company, and nobody should write secrets (passwords, ID numbers) there.
+- An administrator can switch it off at any time.
+
 ### What was tested before you
 
 Tested automatically, on a computer: the app in a desktop browser and in **imitations** of an
@@ -219,6 +235,20 @@ notifications arriving. That is exactly what you are helping to check.
   אחר כך **···** ← **הקצאה גם אל…** מוסיף אנשים למשימה; שינוי שם או חשיפה חל על כל העותקים.
 - **משימות של אחרים** מראה את המשימות של מישהו: הציבוריות, והפרטיות שאתם נתתם לו.
 - אין תאריכים, תזכורות או תגובות על משימות.
+
+### 8. General Claude
+
+**General Claude** הוא עוזר בינה מלאכותית שהוא חבר ב-Slax (ליד שמו תג קטן **AI**). אפשר לשאול אותו שאלה,
+או להזמין אותו לשיחה כדי שיחווה דעה: כותבים `@General` בערוץ (הוא מצטרף לבד לערוץ ציבורי),
+או פותחים אתו הודעה ישירה. הוא עונה בשרשור, בשפה שלכם, בכמה משפטים.
+
+- **20 שאלות ביום** לכל אחד (ו-200 ביום לכולם יחד). אחרי זה הוא אומר זאת, וחוזרים מחר (היום
+  מסתיים בחצות, שעון ישראל).
+- אין לו **זיכרון** ואין לו גישה לשום דבר מלבד השיחה: הוא לא זוכר את אתמול ולא יכול לפתוח קבצים או קישורים.
+  אל תסמכו שהוא צודק: בדקו מה שחשוב.
+- **מה שהוא קורא נשלח ל-Anthropic** (החברה שמפתחת את Claude): ההודעות האחרונות במקום שבו קראתם לו,
+  או כל השרשור. אל תקראו לו היכן שיש דבר שלא הייתם שולחים לחברה, ואל תכתבו שם סודות (סיסמאות, מספרי זהות).
+- מנהל יכול לכבות אותו בכל רגע.
 
 ### מה נבדק לפניכם
 
@@ -337,6 +367,22 @@ choses à faire.
 - **Tâches des autres** montre les tâches de quelqu'un : ses tâches publiques, et les privées
   que vous lui avez confiées.
 - Pas de dates, de rappels ni de commentaires sur les tâches.
+
+### 8. General Claude
+
+**General Claude** est un assistant d'intelligence artificielle, membre de Slax (son nom porte un petit
+badge **AI**). Posez-lui une question, ou invitez-le dans une conversation pour qu'il donne son avis :
+écrivez `@General` dans un canal (il rejoint de lui-même un canal public), ou ouvrez un message direct
+avec lui. Il répond dans un fil, dans votre langue, en quelques phrases.
+
+- **20 questions par jour** chacun (et 200 par jour pour tout le monde ensemble). Au-delà, il le dit
+  et vous réessayez demain (la journée s'arrête à minuit, heure d'Israël).
+- Il n'a **aucune mémoire** et ne voit rien d'autre que la conversation : il ne se souvient pas d'hier
+  et ne peut ouvrir ni fichier ni lien. Ne comptez pas sur lui pour avoir raison : vérifiez ce qui compte.
+- **Ce qu'il lit part chez Anthropic** (l'entreprise qui fait Claude) : les derniers messages de l'endroit
+  où vous l'appelez, ou tout le fil. Ne l'appelez pas là où il y a quelque chose que vous n'enverriez pas
+  à une entreprise, et n'y écrivez pas de secrets (mots de passe, numéros d'identité).
+- Un administrateur peut l'éteindre à tout moment.
 
 ### Ce qui a été testé avant vous
 

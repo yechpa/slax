@@ -1,0 +1,18 @@
+# One Slax agent worker per instance: slax-agent@general, slax-agent@claudette.
+# A systemd USER unit on yechpux (see "Claude agents" in docs/runbook.md); the instance name
+# picks ~/.slax-agents/<name>/worker.toml. Code in ~/slax-agent-worker (a copy of
+# services/agent-worker with its .venv).
+[Unit]
+Description=Slax agent worker (%i)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/slax-agent-worker
+ExecStart=%h/slax-agent-worker/.venv/bin/python -m worker.main --config %h/.slax-agents/%i/worker.toml
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=default.target

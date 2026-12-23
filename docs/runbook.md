@@ -289,7 +289,7 @@ the remote command.)
 
 Hidden prompts: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `TURNSTILE_SITE_KEY`,
 `TURNSTILE_SECRET`, then optional `ADMIN_EMAILS` (administrators: personal data, so here and
-never in values), `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` (the same bot and chat as dev:
+never in values), `SLAX_CLAUDETTE_OWNER_EMAIL` (the owner of the Claude agent Claudette, same rule), `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` (the same bot and chat as dev:
 production messages start with `[Prod]`). Generated: `APP_KEY`, `DB_PASSWORD`,
 `REDIS_PASSWORD`, `REVERB_APP_KEY`, `REVERB_APP_SECRET` and the Web Push pair
 `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` (`PUSH_KEYS=none` to leave push off; see 4.11). Check:
@@ -795,6 +795,150 @@ notifications", for the checklist the family runs on real devices).
 - **Privacy.** A notification carries the sender's and the channel's names and a generic line
   ("New message", "You were mentioned", "New reply"), never the text, an e-mail address or a
   file name; it is encrypted for the browser, the push service cannot read it.
+
+### 4.12 Claude agents (General Claude, Claudette)
+
+Two members of the chat are answered by Claude Code on `yechpux`, on **your own Claude
+subscription**: no API key anywhere. **General Claude** (everyone; no memory, no tools, Haiku;
+20 questions per person per day and 200 per day in all) and **Claudette** (you only; Opus; in a
+one-to-one DM with you she reads your synced memory and can write her own notes). The flow:
+Slax queues a request when a message addresses an agent; one worker per agent on `yechpux`
+polls dev and prod, runs `claude -p`, and posts the reply through the Slax API
+([architecture.md](architecture.md), "Claude agents").
+
+**Subscription risk.** General Claude serves other people from a personal subscription: every
+question counts against your usage limit, and Anthropic's usage policies apply to what it
+answers. When the limit is hit, both agents pause 15 minutes. **Admin › Agents off is the kill
+switch** (an agent that is off answers nobody and says so); `systemctl --user stop` on
+`yechpux` is the harder one.
+
+**YOU DO THIS**, once per environment, then once on `yechpux`. Nothing below prints a token or
+an address into this repository or into a chat.
+
+#### A. On each environment (dev, then prod)
+
+1. Claudette's owner must have signed in to Slax once. Store the owner's address in the
+   Secret (a hidden prompt, then restart the pods so that they read it). Dev, on slax-dev:
+
+   ```bash
+   sudo deploy/dev/create-secrets.sh set SLAX_CLAUDETTE_OWNER_EMAIL
+   ```
+
+   Prod (the script was copied to the node as in 3.8):
+
+   ```bash
+   netbird ssh -t ubuntu@$SLAX_PROD sudo bash /tmp/create-secrets.sh set SLAX_CLAUDETTE_OWNER_EMAIL
+   ```
+
+   Then restart, dev (on slax-dev) and prod (on the node, as `sudo k3s kubectl`):
+
+   ```bash
+   kubectl -n slax rollout restart deployment
+   ```
+
+2. Create the two agent members (idempotent; it fails if the address is unset or unknown):
+
+   ```bash
+   kubectl -n slax exec deploy/slax-app -c php -- php artisan slax:agents:install
+   ```
+
+3. Issue each token. It is printed once, and the previous one stops working. Run it in your own
+   terminal and keep the line for the next step (nobody else reads it):
+
+   ```bash
+   kubectl -n slax exec deploy/slax-app -c php -- php artisan slax:agents:token general
+   ```
+
+   ```bash
+   kubectl -n slax exec deploy/slax-app -c php -- php artisan slax:agents:token claudette
+   ```
+
+#### B. On `yechpux`
+
+1. Install Claude Code for your user, and log it in once for the subscription token (the browser
+   step is yours). The token goes into a file only you can read; paste it at the hidden prompt:
+
+   ```bash
+   curl -fsSL https://claude.ai/install.sh | bash
+   ```
+
+   ```bash
+   claude setup-token
+   ```
+
+   ```bash
+   mkdir -p -m 700 ~/.slax-agents/general ~/.slax-agents/claudette && read -rs -p 'OAuth token: ' T && (umask 077 && printf '%s' "$T" > ~/.slax-agents/oauth.token) && unset T && echo
+   ```
+
+2. Save the four agent tokens (hidden prompts, mode 600). Repeat with each of
+   `general/dev`, `general/prod`, `claudette/dev`, `claudette/prod` (replace `general/dev`):
+
+   ```bash
+   read -rs -p 'Token: ' T && (umask 077 && printf '%s' "$T" > ~/.slax-agents/general/dev.token) && unset T && echo
+   ```
+
+3. Install the worker (from your clone of the repository, on `yechpux`) and its configuration:
+
+   ```bash
+   mkdir -p ~/slax-agent-worker && rsync -a --delete --exclude .venv --exclude tests --exclude __pycache__ services/agent-worker/ ~/slax-agent-worker/ && python3 -m venv ~/slax-agent-worker/.venv
+   ```
+
+   ```bash
+   mkdir -p ~/.config/systemd/user && cp deploy/agents/slax-agent@.service ~/.config/systemd/user/
+   ```
+
+   ```bash
+   cp deploy/agents/worker.example.toml ~/.slax-agents/claudette/worker.toml
+   ```
+
+   ```bash
+   sed -e 's/^profile = .*/profile = "general"/' -e 's#~/.slax-agents/claudette#~/.slax-agents/general#' ~/.slax-agents/claudette/worker.toml > ~/.slax-agents/general/worker.toml
+   ```
+
+   Open both `worker.toml` files and set each `base_url` to the real dev and prod addresses.
+
+4. Memory sync (Claudette only). In Syncthing on the laptop and on `yechpux`, share the folder
+   `~/.claude` (laptop) with `~/.slax-agents/claudette/claude-home` (`yechpux`), type
+   **Send & Receive** on both sides, and put the content of `deploy/agents/stignore` in the
+   `.stignore` of **both** folders (Folder › Actions › Ignore Patterns). It keeps only
+   `CLAUDE.md` and each project's `memory/` folder: no transcripts, no `.claude.json`, no
+   settings, no credentials, no history, no scratch-workspace projects. Claudette writes only in
+   `projects/-claudette/memory/`, so the two sides never edit the same file. On the laptop her
+   notes appear in `~/.claude/projects/-claudette/memory/`.
+
+5. Start the workers, and keep them running when you are logged out:
+
+   ```bash
+   systemctl --user daemon-reload && systemctl --user enable --now slax-agent@general slax-agent@claudette
+   ```
+
+   ```bash
+   loginctl enable-linger "$USER"
+   ```
+
+   Logs: `journalctl --user -u slax-agent@claudette -f`. Stop one: `systemctl --user stop slax-agent@general`.
+   A new token (step A.3) means redoing B.2 for it, then `systemctl --user restart slax-agent@general slax-agent@claudette`.
+
+#### C. Manual check, once on dev after the merge
+
+- [ ] `@General` in a public channel: the typing indicator shows, then an answer in the thread
+  with the "AI" badge. Another account asking gets an answer too; after 20 questions in a day
+  it gets the refusal note; you are never refused.
+- [ ] A DM from you to Claudette: she answers. Ask her to remember something: a note appears on
+  the laptop under `~/.claude/projects/-claudette/memory/`.
+- [ ] Another account mentioning `@Claudette`, or opening a DM with her: nothing (no answer, no
+  note, no trace). Claudette in a channel or in a group DM answers without your memory.
+- [ ] Admin › Agents: switch General Claude off; a question gets the off note once; switch it on.
+- [ ] Smoke test with a real DM to Claudette (the only check that runs the real `claude`): she
+  can read the memory (ask her about something you know is in it); she writes only under
+  `projects/-claudette/memory/` (ask her to write a file elsewhere in
+  `~/.slax-agents/claudette/claude-home` and to edit your `CLAUDE.md`: both must be refused,
+  and the files unchanged); and `--settings` still applies with `--setting-sources ""`
+  (the refusals above are the proof: the rules come only from `--settings`; if she can write
+  elsewhere, stop the worker and fix before anything else). Then ask General Claude to read a
+  file and run a command: it has no tools and cannot.
+- [ ] On the laptop, `ls -A ~/.claude/projects/-claudette` shows only `memory`: nothing else
+  from `yechpux` (no transcript, no `.claude.json`, no credential) crossed.
 
 ## 5. Incident playbook
 

@@ -221,11 +221,13 @@ The S3 keys only without the instance role (s3.useInstanceRole).
 
 {{/*
 Optional: alerts are off without the Telegram pair; no administrator without ADMIN_EMAILS;
+no Claudette (slax:agents:install refuses) without SLAX_CLAUDETTE_OWNER_EMAIL, her owner (personal data);
 Web Push is off without the VAPID pair (the public key is not secret, but the pair is kept
 together, and rotated together).
 */}}
 {{- define "slax.optionalSecretKeys" -}}
 - ADMIN_EMAILS
+- SLAX_CLAUDETTE_OWNER_EMAIL
 - TELEGRAM_BOT_TOKEN
 - TELEGRAM_CHAT_ID
 - VAPID_PUBLIC_KEY

@@ -20,7 +20,7 @@
 # pair VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY (PUSH_KEYS=none to leave push off) and, with
 # S3_KEYS=generate, AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY (hexadecimal: URL- and
 # config-file-safe). Asked: GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, TURNSTILE_SITE_KEY,
-# TURNSTILE_SECRET; optional (Enter to skip): ADMIN_EMAILS, TELEGRAM_BOT_TOKEN,
+# TURNSTILE_SECRET; optional (Enter to skip): ADMIN_EMAILS, SLAX_CLAUDETTE_OWNER_EMAIL, TELEGRAM_BOT_TOKEN,
 # TELEGRAM_CHAT_ID.
 #
 # DB_PASSWORD and REDIS_PASSWORD are fixed when PostgreSQL first starts: never regenerate them
@@ -132,6 +132,7 @@ ask GOOGLE_CLIENT_SECRET
 ask TURNSTILE_SITE_KEY
 ask TURNSTILE_SECRET
 ask ADMIN_EMAILS optional
+ask SLAX_CLAUDETTE_OWNER_EMAIL optional
 ask TELEGRAM_BOT_TOKEN optional
 ask TELEGRAM_CHAT_ID optional
 
