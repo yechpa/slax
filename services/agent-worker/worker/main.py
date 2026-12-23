@@ -71,9 +71,7 @@ def run_once(
     return False
 
 
-def _handle(
-    cfg: Config, client: slax.Client, env: str, request: dict, sleep=time.sleep
-) -> None:
+def _handle(cfg: Config, client: slax.Client, env: str, request: dict, sleep=time.sleep) -> None:
     request_id = request["id"]
     log.info("env=%s request=%s claimed kind=%s", env, request_id, request.get("kind"))
 

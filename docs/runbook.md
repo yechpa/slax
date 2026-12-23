@@ -824,10 +824,13 @@ an address into this repository or into a chat.
    sudo deploy/dev/create-secrets.sh set SLAX_CLAUDETTE_OWNER_EMAIL
    ```
 
-   Prod (the script was copied to the node as in 3.8):
+   Prod: copy `create-secrets.sh` to the node again first (3.8 deleted it after use), run it,
+   then delete it:
 
    ```bash
+   netbird ssh ubuntu@$SLAX_PROD 'cat > /tmp/create-secrets.sh' < deploy/dev/create-secrets.sh
    netbird ssh -t ubuntu@$SLAX_PROD sudo bash /tmp/create-secrets.sh set SLAX_CLAUDETTE_OWNER_EMAIL
+   netbird ssh ubuntu@$SLAX_PROD 'rm /tmp/create-secrets.sh'
    ```
 
    Then restart, dev (on slax-dev) and prod (on the node, as `sudo k3s kubectl`):
@@ -836,7 +839,8 @@ an address into this repository or into a chat.
    kubectl -n slax rollout restart deployment
    ```
 
-2. Create the two agent members (idempotent; it fails if the address is unset or unknown):
+2. Create the agent members (idempotent; General Claude is always created, Claudette is skipped
+   with a warning if the address is unset or unknown, so run it again once the owner has signed in):
 
    ```bash
    kubectl -n slax exec deploy/slax-app -c php -- php artisan slax:agents:install
@@ -961,6 +965,9 @@ an address into this repository or into a chat.
   (the refusal above is the proof: the rules come only from `--settings`; if the file exists,
   stop the worker and fix before anything else). Then ask General Claude to read a
   file and run a command: it has no tools and cannot.
+- [ ] When the Claude usage limit is reached (a real one, or any way to provoke it), check that
+  `claude -p` reports an error (`is_error` true in its JSON result) rather than returning the
+  limit text as a normal result; otherwise the worker would post that text as an answer.
 - [ ] On the laptop, `ls -A ~/.claude/projects/-claudette` shows only `memory`: nothing else
   from `yechpux` (no transcript, no `.claude.json`, no credential) crossed.
 

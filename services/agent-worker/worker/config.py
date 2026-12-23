@@ -33,7 +33,7 @@ def read_secret(path: Path) -> str:
 
 
 def _expand(command: str) -> str:
-    """"~/.local/bin/claude" works; a bare command name is left to PATH."""
+    """ "~/.local/bin/claude" works; a bare command name is left to PATH."""
     return str(Path(command).expanduser()) if command.startswith("~") else command
 
 

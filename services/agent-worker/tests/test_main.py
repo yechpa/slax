@@ -194,9 +194,10 @@ def test_loop_sleeps_2_5_seconds_when_every_environment_is_idle(make_cfg):
 class FlakyClient(FakeClient):
     """reply/fail raise the given error for the first N calls, then work."""
 
-    def __init__(self, requests=(), reply_failures=0, fail_failures=0, error=slax.NetworkError("boom")):
+    def __init__(self, requests=(), reply_failures=0, fail_failures=0, error=None):
         super().__init__(requests)
-        self.reply_failures, self.fail_failures, self.error = reply_failures, fail_failures, error
+        self.reply_failures, self.fail_failures = reply_failures, fail_failures
+        self.error = error or slax.NetworkError("boom")
         self.reply_calls = 0
         self.fail_calls = 0
 
