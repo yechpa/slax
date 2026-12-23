@@ -5,6 +5,7 @@ use App\Models\Message;
 use App\Models\User;
 use App\Services\MessagePoster;
 use Database\Seeders\DefaultWorkspaceSeeder;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Str;
 
@@ -40,4 +41,16 @@ test('same client_id twice returns null the second time', function () {
         ->and($poster->post($author, $channel, 'once', null, $clientId))->toBeNull();
     expect(Message::where('client_id', $clientId)->count())->toBe(1);
     Event::assertDispatchedTimes(MessageCreated::class, 1);
+});
+
+test('refuses an author who may not post even when another user is signed in', function () {
+    $member = User::factory()->create();
+    $outsider = User::factory()->create();
+    $channel = privateChannel($member);
+
+    $this->actingAs($member);
+
+    expect(fn () => app(MessagePoster::class)->post($outsider, $channel, 'hello', null, (string) Str::uuid()))
+        ->toThrow(AuthorizationException::class);
+    expect(Message::count())->toBe(0);
 });
