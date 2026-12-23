@@ -1,19 +1,23 @@
 // Syncthing ignore file (.stignore) for the memory copy shared between the laptop's ~/.claude
-// and yechpux:~/.slax-agents/claudette/claude-home. Only the global CLAUDE.md and each project's
-// memory/ folder cross. Never transcripts, .claude.json, settings, credentials, history: Claude
-// Code also writes its own state files into that folder, and none of them may leave a machine.
-// Syncthing applies the first matching line; a "*" never matches across a "/".
-
-// Scratch-workspace projects: ignored whole, memory included.
+// and yechpux:~/.slax-agents/claudette/claude-home. ONLY the global CLAUDE.md and each
+// project's memory/ folder cross. Never transcripts, .claude.json, settings, credentials,
+// history: Claude Code also writes its own state files into that folder.
+//
+// Order matters. Syncthing applies the FIRST matching line, and a pattern also covers
+// everything below it (pattern and pattern/**). So every ignore that must win comes before
+// the include that could shadow it, and the broad includes (!/projects) come last:
+//   1. scratch-workspace projects: ignored whole, memory included;
+//   2. projects/<name>/memory (and below): kept;
+//   3. anything else inside a project folder (transcripts, settings...): ignored;
+//   4. files directly in projects/ (names with a dot; project folders have none): ignored;
+//   5. CLAUDE.md and the projects folder itself (so the project folders can be entered): kept;
+//   6. the rest of the top level (.claude.json, settings.json, .credentials.json, history...): ignored.
+// Residual: a file without a dot directly in projects/ would pass (patterns cannot tell a
+// file from a folder); Claude Code writes none. The runbook's verification step checks it.
 /projects/-home-yechpa--config-Claude-scratch-*
-
-// Kept: the global instructions, the projects folder, and each project's memory folder
-// (Claudette writes projects/-claudette/memory/; the laptop's own memories travel the other way).
+!/projects/*/memory
+/projects/*/*
+/projects/*.*
 !/CLAUDE.md
 !/projects
-!/projects/*/memory
-
-// Ignored: whatever else sits in a project folder (transcripts, settings...), then the rest of
-// the top level (.claude.json, settings.json, .credentials.json, history.jsonl...).
-/projects/*/*
 /*

@@ -121,8 +121,8 @@ e2e: env deps ## Run the Playwright end-to-end suite and a load smoke on a fresh
 	$(DCE) exec -T app php artisan migrate --force --no-interaction --quiet; \
 	$(DCE) exec -T app php artisan db:seed --class=DefaultWorkspaceSeeder --force --no-interaction --quiet; \
 	echo '==> Claude agents (their owner must exist first; the fake agent gets the token of General Claude)'; \
-	$(DCE) exec -T app php artisan tinker --execute="App\\Models\\User::query()->forceCreate(['google_sub' => 'e2e-claudette-owner', 'email' => config('slax.agents.claudette_owner_email'), 'name' => 'Claudette Owner']);" >/dev/null; \
-	$(DCE) exec -T app php artisan slax:agents:install --no-interaction >/dev/null; \
+	$(DCE) exec -T app php artisan tinker --execute="App\\Models\\User::query()->forceCreate(['google_sub' => 'e2e-claudette-owner', 'email' => config('slax.agents.claudette_owner_email'), 'name' => 'Claudette Owner']);" > /dev/null; \
+	$(DCE) exec -T app php artisan slax:agents:install --no-interaction > /dev/null; \
 	E2E_AGENT_TOKEN_GENERAL="$$($(DCE) exec -T app php artisan slax:agents:token general --no-interaction | tail -n 1)"; \
 	export E2E_AGENT_TOKEN_GENERAL; \
 	echo '==> Playwright'; \

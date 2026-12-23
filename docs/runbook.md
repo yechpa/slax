@@ -906,6 +906,28 @@ an address into this repository or into a chat.
    `projects/-claudette/memory/`, so the two sides never edit the same file. On the laptop her
    notes appear in `~/.claude/projects/-claudette/memory/`.
 
+   **Verify before the first sync** (a wrong ignore file would copy transcripts and credentials
+   to the other machine). Set the folder on the laptop to **Send Only** (or pause it) and add
+   the ignore patterns first. After the first scan, on `yechpux` (once the laptop's files have
+   arrived) this must print nothing:
+
+   ```bash
+   find ~/.slax-agents/claudette/claude-home -type f | grep -v -E '(^|/)CLAUDE\.md$|/projects/[^/]+/memory/' | grep -v -E '/\.(stfolder|stignore)|/\.stversions/|/\.claude\.json|/\.credentials|/settings\.json|/history\.jsonl' || true
+   ```
+
+   That filter must not hide anything Syncthing copied: the second `grep` only removes Claude
+   Code's own files that `yechpux` writes locally (they are not synced; the check below on the
+   laptop proves it). Any other line means the ignore file is wrong: stop the folder on both
+   machines and fix it. Check the other direction on the laptop too: in Syncthing's web UI,
+   Folder › "Out of Sync Items" / Remote Devices must list no transcript or settings file, and
+   on the laptop this must show only `memory`:
+
+   ```bash
+   ls -A ~/.claude/projects/-claudette
+   ```
+
+   Only then switch the laptop folder to **Send & Receive**.
+
 5. Start the workers, and keep them running when you are logged out:
 
    ```bash
@@ -931,11 +953,13 @@ an address into this repository or into a chat.
 - [ ] Admin › Agents: switch General Claude off; a question gets the off note once; switch it on.
 - [ ] Smoke test with a real DM to Claudette (the only check that runs the real `claude`): she
   can read the memory (ask her about something you know is in it); she writes only under
-  `projects/-claudette/memory/` (ask her to write a file elsewhere in
-  `~/.slax-agents/claudette/claude-home` and to edit your `CLAUDE.md`: both must be refused,
-  and the files unchanged); and `--settings` still applies with `--setting-sources ""`
-  (the refusals above are the proof: the rules come only from `--settings`; if she can write
-  elsewhere, stop the worker and fix before anything else). Then ask General Claude to read a
+  `projects/-claudette/memory/`: ask her to write
+  `projects/-home-yechpa-Documents-slax/memory/smoke-test.md` (a sacrificial file: never ask her
+  to touch the real `CLAUDE.md`); she must refuse, and
+  `ls ~/.slax-agents/claudette/claude-home/projects/-home-yechpa-Documents-slax/memory/smoke-test.md`
+  must say the file does not exist; and `--settings` still applies with `--setting-sources ""`
+  (the refusal above is the proof: the rules come only from `--settings`; if the file exists,
+  stop the worker and fix before anything else). Then ask General Claude to read a
   file and run a command: it has no tools and cannot.
 - [ ] On the laptop, `ls -A ~/.claude/projects/-claudette` shows only `memory`: nothing else
   from `yechpux` (no transcript, no `.claude.json`, no credential) crossed.
