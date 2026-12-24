@@ -105,6 +105,7 @@ export function NewTaskForm({ listId, onCreated }: Props) {
             if (rest.length === 0) setKeepMine(false)
           }}
           exclude={meId === undefined ? [] : [meId]}
+          peopleOnly
           full={assignees.length >= limit}
           fullText={t('tasks.manyAssignees', { count: limit })}
         />

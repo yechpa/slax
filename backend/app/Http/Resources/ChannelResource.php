@@ -67,6 +67,7 @@ class ChannelResource extends JsonResource
                 'id' => $member->id,
                 'name' => $member->name,
                 'avatar_url' => $member->avatar_url,
+                'is_agent' => $member->isAgent(),
             ])->all()),
         ];
     }

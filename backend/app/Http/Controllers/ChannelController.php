@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Events\ChannelAdded;
 use App\Events\MemberRemoved;
 use App\Http\Resources\ChannelResource;
+use App\Models\Agent;
 use App\Models\Channel;
 use App\Models\User;
 use App\Models\Workspace;
@@ -136,12 +137,13 @@ class ChannelController extends Controller
             ->orderBy('users.name')
             ->orderBy('users.id')
             ->limit(self::MAX_MEMBERS_LISTED)
-            ->get(['users.id', 'users.name', 'users.avatar_url']);
+            ->get(['users.id', 'users.name', 'users.avatar_url', 'users.account_type']);
 
         return response()->json($members->map(fn (User $member) => [
             'id' => $member->id,
             'name' => $member->name,
             'avatar_url' => $member->avatar_url,
+            'is_agent' => $member->isAgent(),
             'role' => $member->pivot->role,
         ]));
     }
@@ -173,6 +175,8 @@ class ChannelController extends Controller
         $data = $request->validate(['user_id' => ['required', 'integer', Rule::exists('users', 'id')->whereNull('banned_at')]]);
 
         $user = User::findOrFail($data['user_id']);
+        // Claudette answers her owner only: nobody else may bring her in.
+        abort_if(in_array($user->id, Agent::userIdsHiddenFrom($request->user()), true), 403);
         $created = DB::transaction(function () use ($channel, $user) {
             $created = $channel->addMember($user);
             // Told at once (after the commit), only when this really made them a member.

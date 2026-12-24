@@ -1,5 +1,6 @@
 import { t } from '../../i18n/index.ts'
 import type { Match } from '../../lib/mentions.ts'
+import { AgentBadge } from './AgentBadge.tsx'
 import { Avatar } from './Avatar.tsx'
 import { userHue } from './hue.ts'
 
@@ -32,6 +33,7 @@ export function MentionMenu({ id, matches, active, optionId, onPick }: Props) {
         >
           <Avatar name={match.person.name} hue={userHue(String(match.person.id))} size="sm" presenceHidden />
           <bdi class="mention-menu__name">{match.person.name}</bdi>
+          {match.person.is_agent && <AgentBadge />}
           <bdi class="mention-menu__handle" dir="ltr">
             @{match.handle}
           </bdi>

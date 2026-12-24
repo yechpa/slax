@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { TYPING_EXPIRY_MS, TYPING_THROTTLE_MS, createTyping } from './typing.ts'
+import { AGENT_TYPING_EXPIRY_MS, TYPING_EXPIRY_MS, TYPING_THROTTLE_MS, createTyping } from './typing.ts'
 
 const ME = 1
 let whispers: { channelId: number; data: unknown }[]
@@ -81,5 +81,39 @@ describe('typing', () => {
     expect(typing.typers(9, null).value).toEqual([])
     typing.received(9, { typing: true, parent_id: null }, { user_id: '2' })
     expect(typing.typers(9, null).value).toEqual([2])
+  })
+
+  it('agent.typing true shows the agent as typing in its thread and false clears it', () => {
+    const typing = setup()
+    typing.receivedAgent(7, { user_id: 5, parent_id: 40, typing: true })
+    expect(typing.typers(7, 40).value).toEqual([5])
+    expect(typing.typers(7, null).value).toEqual([])
+    typing.receivedAgent(7, { user_id: 5, parent_id: 40, typing: false })
+    expect(typing.typers(7, 40).value).toEqual([])
+
+    // The channel itself: still typing long after a whisper would have expired.
+    typing.receivedAgent(7, { user_id: 5, parent_id: null, typing: true })
+    vi.advanceTimersByTime(10_000)
+    expect(typing.typers(7, null).value).toEqual([5])
+    // Their message in the same place clears it; another thread's does not.
+    typing.noteMessage(7, 5, 40)
+    expect(typing.typers(7, null).value).toEqual([5])
+    typing.noteMessage(7, 5, null)
+    expect(typing.typers(7, null).value).toEqual([])
+    // A worker that never says false: gone after 6 minutes.
+    typing.receivedAgent(7, { user_id: 5, parent_id: null, typing: true })
+    vi.advanceTimersByTime(AGENT_TYPING_EXPIRY_MS - 1)
+    expect(typing.typers(7, null).value).toEqual([5])
+    vi.advanceTimersByTime(2)
+    expect(typing.typers(7, null).value).toEqual([])
+
+    // Nonsense, me, and non-members of a conversation are ignored.
+    members.set(9, [1, 2])
+    typing.receivedAgent(7, 'nonsense')
+    typing.receivedAgent(7, { user_id: ME, parent_id: null, typing: true })
+    typing.receivedAgent(7, { user_id: 'x', parent_id: null, typing: true })
+    typing.receivedAgent(9, { user_id: 5, parent_id: null, typing: true })
+    expect(typing.typers(7, null).value).toEqual([])
+    expect(typing.typers(9, null).value).toEqual([])
   })
 })

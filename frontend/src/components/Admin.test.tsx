@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import type { AdminAccount, AdminStatus, AuditPage, Me } from '../api/types.ts'
+import type { AdminAccount, AdminAgent, AdminStatus, AuditPage, Me } from '../api/types.ts'
 import { setLocale } from '../i18n/index.ts'
 import { SEARCH_DELAY_MS } from '../lib/search.ts'
 import { route } from '../router.ts'
@@ -44,6 +44,11 @@ const ACCOUNTS: AdminAccount[] = [
   { id: 22, name: 'Yossi', avatar_url: null, account_type: 'member', administrator: false, banned: false, last_seen_at: null },
 ]
 
+const AGENTS: AdminAgent[] = [
+  { slug: 'general', name: 'General Claude', enabled: true, today: { pending: 1, done: 4, failed: 2, refused: 3 } },
+  { slug: 'claudette', name: 'Claudette', enabled: false, today: { pending: 0, done: 0, failed: 0, refused: 0 } },
+]
+
 const general = channel(7, { name: 'general' })
 const theirs = live(2, { body: 'spam spam', files: [{ id: 40, name: 'junk.pdf', mime: 'application/pdf', size: 10, kind: 'pdf', download_url: '/api/v1/files/40/download' }] })
 
@@ -54,6 +59,7 @@ function routes(me: Me, extra: Record<string, FakeHandler> = {}): Record<string,
     'GET /api/v1/channels/7/messages': () => ({ body: { data: [theirs], has_more: false } }),
     'GET /api/v1/admin/status': () => ({ body: STATUS }),
     'GET /api/v1/admin/audit': ({ query }) => ({ body: { ...AUDIT, page: Number(query.get('page')), has_more: query.get('page') === '1' } }),
+    'GET /api/v1/admin/agents': () => ({ body: AGENTS }),
     'GET /api/v1/admin/users/banned': () => ({ body: { data: [] } }),
     'GET /api/v1/admin/users': () => ({ body: { data: ACCOUNTS } }),
     'GET /api/v1/admin/channels': () => ({
@@ -335,6 +341,32 @@ describe('administration', () => {
     // Listed by the admin API, not by the sidebar's channels.
     expect([...app.host.querySelectorAll('.admin-list__row .channel-name')].map((n) => plain(n.textContent))).toEqual(['#general', '#hr-private', '#random'])
     expect(app.host.querySelector('.sidebar')?.textContent ?? '').not.toContain('hr-private')
+  })
+
+  it('shows an Agents section with a switch per agent and calls the toggle', async () => {
+    const calls: unknown[] = []
+    app = await mountApp(
+      routes(ADMIN, {
+        'POST /api/v1/admin/agents/general/enabled': ({ body }) => {
+          calls.push(body)
+          return { body: { ...AGENTS[0], enabled: (body as { enabled: boolean }).enabled } }
+        },
+      }),
+      '/admin',
+    )
+    tab(app.host, 'Moderation').click()
+    await settle()
+    const row = (name: string) => [...app!.host.querySelectorAll('.admin-list__row')].find((r) => r.textContent?.includes(name))!
+    expect(plain(row('General Claude').textContent)).toContain('Today: 1 waiting · 4 answered · 2 failed · 3 refused')
+    expect(plain(row('General Claude').textContent)).toContain('on')
+    expect(plain(row('Claudette').textContent)).toContain('off')
+    expect(row('Claudette').querySelector('button')?.textContent).toBe('Turn on')
+
+    row('General Claude').querySelector<HTMLButtonElement>('button')!.click()
+    await settle()
+    expect(calls).toEqual([{ enabled: false }])
+    expect(plain(row('General Claude').textContent)).toContain('off')
+    expect(row('General Claude').querySelector('button')?.textContent).toBe('Turn on')
   })
 
   it('shows errors translated, never as codes', async () => {

@@ -185,7 +185,7 @@ test('dm and group appear in the callers channel list but not in others', functi
     $dmRow = $rows->firstWhere('id', $dm);
     expect($dmRow)->toMatchArray(['kind' => 'dm', 'name' => null, 'is_member' => true]);
     expect($dmRow['members'])->toBe(collect([$alice, $bob])->sortBy('id')->values()
-        ->map(fn (User $u) => ['id' => $u->id, 'name' => $u->name, 'avatar_url' => $u->avatar_url])->all());
+        ->map(fn (User $u) => ['id' => $u->id, 'name' => $u->name, 'avatar_url' => $u->avatar_url, 'is_agent' => false])->all());
     $groupRow = $rows->firstWhere('id', $group);
     expect($groupRow['kind'])->toBe('group_dm')
         ->and(array_column($groupRow['members'], 'id'))->toBe([$alice->id, $bob->id, $carol->id]);

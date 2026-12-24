@@ -76,6 +76,8 @@ services:
       CI: "${CI:-}"
       # 1: also write the reference screenshots to docs/design/e2e (rtl.spec.ts).
       E2E_SCREENSHOTS: "${E2E_SCREENSHOTS:-}"
+      # General Claude's token for the fake agent (agents.spec.ts), issued by `make e2e` on this throwaway stack.
+      E2E_AGENT_TOKEN_GENERAL: "${E2E_AGENT_TOKEN_GENERAL:-}"
       npm_config_cache: /tmp/npm
       NPM_CONFIG_UPDATE_NOTIFIER: "false"
     volumes:

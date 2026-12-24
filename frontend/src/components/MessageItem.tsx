@@ -199,6 +199,7 @@ function LiveItem({ message, compact, place, threadLink }: { message: LiveMessag
     <div class="message-item" ref={root}>
       <Message
         author={message.user.name}
+        agent={message.user.is_agent}
         hue={userHue(String(message.user.id))}
         time={stamp(message.created_at)}
         edited={message.edited_at !== null}

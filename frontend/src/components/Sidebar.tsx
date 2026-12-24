@@ -85,6 +85,7 @@ export function Sidebar({ currentId, onNavigate, navRef, inert }: Props) {
             <li key={channel.id}>
               <NavItem
                 name={channelLabel(channel, meId)}
+                agent={channel.kind === 'dm' && otherMembers(channel, meId)[0]?.is_agent === true}
                 href={channelPath(channel.id)}
                 selected={channel.id === currentId}
                 unread={channel.id === currentId ? 0 : channel.unread_count}

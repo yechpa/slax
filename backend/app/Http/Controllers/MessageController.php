@@ -2,15 +2,14 @@
 
 namespace App\Http\Controllers;
 
-use App\Events\MessageCreated;
 use App\Events\MessageDeleted;
 use App\Events\MessageUpdated;
 use App\Http\Resources\MessageResource;
 use App\Models\Channel;
-use App\Models\File;
 use App\Models\Message;
 use App\Models\User;
 use App\Services\AuditLogger;
+use App\Services\MessagePoster;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -50,7 +49,7 @@ class MessageController extends Controller
         return $page->setData(['parent' => (new MessageResource($message->refreshForDisplay()))->resolve($request)] + $page->getData(true));
     }
 
-    public function store(Request $request, Channel $channel, AuditLogger $audit): JsonResponse
+    public function store(Request $request, Channel $channel, AuditLogger $audit, MessagePoster $poster): JsonResponse
     {
         Gate::authorize('view', $channel);
         $decision = Gate::inspect('post', $channel);
@@ -78,47 +77,7 @@ class MessageController extends Controller
             return $replay;
         }
 
-        // One level of threads: the parent is a top-level message of this channel (deleted or not).
-        if ($parentId !== null && ! Message::whereKey($parentId)->where('channel_id', $channel->id)->whereNull('parent_id')->exists()) {
-            throw ValidationException::withMessages(['parent_id' => 'The parent must be a top-level message of this channel.']);
-        }
-        // Checked again, atomically, when attaching (a concurrent message may take a file meanwhile).
-        if ($fileIds !== [] && File::attachableBy($user, $channel)->whereKey($fileIds)->count() !== count($fileIds)) {
-            throw $this->unattachableFiles();
-        }
-
-        $message = DB::transaction(function () use ($channel, $user, $body, $clientId, $parentId, $fileIds): ?Message {
-            // Posts to one channel commit one at a time, so ids become visible in increasing
-            // order and an `after` cursor cannot skip a message that committed late.
-            Channel::whereKey($channel->id)->lockForUpdate()->first();
-            // Membership again, under the lock: a removal committed since the check above wins.
-            Gate::authorize('post', $channel);
-
-            // A concurrent request with the same client_id may have inserted it since replay():
-            // no row then (and no aborted transaction), and the replay below answers.
-            $id = DB::scalar(
-                'INSERT INTO messages (channel_id, user_id, parent_id, body, client_id, created_at, updated_at)
-                 VALUES (?, ?, ?, ?, ?, ?, ?)
-                 ON CONFLICT (user_id, client_id) DO NOTHING
-                 RETURNING id',
-                [$channel->id, $user->id, $parentId, $body, $clientId, $now = now(), $now],
-                useReadPdo: false,
-            );
-            if ($id === null) {
-                return null;
-            }
-
-            // Before the event below renders its payload. A file attached elsewhere since the
-            // check above fails the whole post (and rolls the message back).
-            if ($fileIds !== [] && File::attachableBy($user, $channel)->whereKey($fileIds)->update(['message_id' => $id]) !== count($fileIds)) {
-                throw $this->unattachableFiles();
-            }
-
-            $message = Message::findOrFail($id);
-            MessageCreated::dispatch($message);
-
-            return $message;
-        });
+        $message = $poster->post($user, $channel, $body, $parentId, $clientId, $fileIds);
 
         if ($message === null) {
             return $this->replay($user, $clientId, $channel) ?? abort(409);
@@ -182,13 +141,6 @@ class MessageController extends Controller
         if (is_string($body = $request->input('body'))) {
             $request->merge(['body' => trim($body, " \t\n\r\v\f")]);
         }
-    }
-
-    private function unattachableFiles(): ValidationException
-    {
-        return ValidationException::withMessages([
-            'file_ids' => 'Each file must be your own upload to this channel from the last 24 hours, not attached to another message.',
-        ]);
     }
 
     /**

@@ -24,6 +24,17 @@ afterEach(() => {
 
 const show = (body: string) => render(<MessageItem entry={{ kind: 'server', key: 'm:1', message: live(1, { body }) }} />, host)
 
+describe('agent authors', () => {
+  it('MessageItem shows the AI badge for an agent author', () => {
+    render(<MessageItem entry={{ kind: 'server', key: 'm:1', message: live(1, { user: { id: 9, name: 'Claudette', avatar_url: null, is_agent: true } }) }} />, host)
+    const badge = host.querySelector('.message__meta .agent-badge')!
+    expect(badge.textContent).toBe('AI')
+    expect(badge.getAttribute('aria-label')).toBe('AI')
+    render(<MessageItem entry={{ kind: 'server', key: 'm:2', message: live(2) }} />, host)
+    expect(host.querySelector('.agent-badge')).toBeNull()
+  })
+})
+
 describe('message bodies', () => {
   it('renders_mixed_hebrew_english_url_emoji_message_with_dir_auto', () => {
     const url = 'https://grafana.slax.dev/d/k3s?from=now-1h&to=now'

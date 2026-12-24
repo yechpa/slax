@@ -23,8 +23,8 @@ test('user_search_matches_names_case_insensitively_without_emails', function () 
     $response = searchUsers($caller, ['q' => 'DAN'])->assertOk();
 
     expect($response->json())->toBe([
-        ['id' => $dana->id, 'name' => 'Dana Levi', 'avatar_url' => 'https://example.test/d.png'],
-        ['id' => $daniel->id, 'name' => 'daniel', 'avatar_url' => null],
+        ['id' => $dana->id, 'name' => 'Dana Levi', 'avatar_url' => 'https://example.test/d.png', 'is_agent' => false],
+        ['id' => $daniel->id, 'name' => 'daniel', 'avatar_url' => null, 'is_agent' => false],
     ]);
     // Nothing but these three fields, ever.
     expect($response->getContent())->not->toContain('@example.test')
@@ -112,9 +112,9 @@ test('channel_members_lists_owners_first_then_by_name_without_emails', function 
     $response = asUser($bob)->getJson("/api/v1/channels/{$channel->id}/members")->assertOk();
 
     expect($response->json())->toBe([
-        ['id' => $owner->id, 'name' => 'Zed Owner', 'avatar_url' => null, 'role' => 'owner'],
-        ['id' => $amy->id, 'name' => 'amy', 'avatar_url' => null, 'role' => 'member'],
-        ['id' => $bob->id, 'name' => 'Bob', 'avatar_url' => null, 'role' => 'member'],
+        ['id' => $owner->id, 'name' => 'Zed Owner', 'avatar_url' => null, 'is_agent' => false, 'role' => 'owner'],
+        ['id' => $amy->id, 'name' => 'amy', 'avatar_url' => null, 'is_agent' => false, 'role' => 'member'],
+        ['id' => $bob->id, 'name' => 'Bob', 'avatar_url' => null, 'is_agent' => false, 'role' => 'member'],
     ]);
     expect($response->getContent())->not->toContain('@example.test');
 });

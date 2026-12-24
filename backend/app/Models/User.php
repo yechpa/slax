@@ -5,11 +5,15 @@ namespace App\Models;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Laravel\Sanctum\HasApiTokens;
 
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
+    use HasApiTokens;
+
     use HasFactory;
 
     public const LOCALES = ['en', 'he', 'fr'];
@@ -24,6 +28,9 @@ class User extends Authenticatable
 
     /** The demo's fictional people (DemoSeeder): they never sign in. */
     public const ACCOUNT_SEED = 'seed';
+
+    /** A Claude agent member (General Claude, Claudette): never signs in, answered by a worker. */
+    public const ACCOUNT_AGENT = 'agent';
 
     /** last_seen_at is written at most this often (it only feeds the demo expiry). */
     public const LAST_SEEN_PRECISION_MINUTES = 15;
@@ -52,6 +59,17 @@ class User extends Authenticatable
             'banned_at' => 'datetime',
             'last_seen_at' => 'datetime',
         ];
+    }
+
+    public function isAgent(): bool
+    {
+        return $this->account_type === self::ACCOUNT_AGENT;
+    }
+
+    /** @return HasOne<Agent, $this> */
+    public function agent(): HasOne
+    {
+        return $this->hasOne(Agent::class);
     }
 
     public function isBanned(): bool

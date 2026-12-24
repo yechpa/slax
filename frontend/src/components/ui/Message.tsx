@@ -1,5 +1,6 @@
 import type { ComponentChildren } from 'preact'
 import { t } from '../../i18n/index.ts'
+import { AgentBadge } from './AgentBadge.tsx'
 import { Avatar } from './Avatar.tsx'
 import { hueStyle } from './hue.ts'
 import type { Presence } from './PresenceDot.tsx'
@@ -8,6 +9,8 @@ type Props = {
   author: string
   /** Language of the display name (screen readers pronounce it right). */
   authorLang?: string
+  /** The author is a Claude agent: an "AI" badge follows the name. */
+  agent?: boolean
   hue: number
   /** Machine-readable timestamp and its display form. */
   time: { iso: string; label: string }
@@ -43,7 +46,7 @@ type Props = {
  * name next to Latin digits stays in order) and the body is dir="auto".
  */
 export function Message(props: Props) {
-  const { author, authorLang, hue, time, edited = false, mentioned = false, lang, children, footer, actions, compact = false, busy, attachments, presence, editor } = props
+  const { author, authorLang, agent = false, hue, time, edited = false, mentioned = false, lang, children, footer, actions, compact = false, busy, attachments, presence, editor } = props
   const classes = ['message', mentioned && 'message--mentioned', compact && 'message--compact', props.class]
   return (
     <article class={classes.filter(Boolean).join(' ')} style={hueStyle(hue)} aria-busy={busy || undefined}>
@@ -59,6 +62,7 @@ export function Message(props: Props) {
           <bdi class="message__author" lang={authorLang}>
             {author}
           </bdi>
+          {agent && <AgentBadge />}
           <time class="message__time" dateTime={time.iso}>
             {time.label}
           </time>

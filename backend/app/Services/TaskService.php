@@ -421,11 +421,11 @@ class TaskService
         return $fresh;
     }
 
-    /** A person who exists and is not banned, else `invalid_assignee`. */
+    /** A person who exists, is not banned and is not an agent, else `invalid_assignee`. */
     private function assignableUser(int $id): User
     {
         $user = User::find($id);
-        if ($user === null || $user->isBanned()) {
+        if ($user === null || $user->isBanned() || $user->isAgent()) {
             throw new TaskRefused('invalid_assignee');
         }
 

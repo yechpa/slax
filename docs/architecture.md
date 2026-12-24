@@ -207,6 +207,40 @@ live in `TaskService`; controllers validate and authorize (`TaskPolicy`, `TaskLi
   creator's inbox too; a surviving account keeps the ones in its inbox. Bulk and silent: no event, no push. `DemoSeeder` then puts back the
   sample lists and tasks (public and private) of the seed people, without duplicates.
 
+### Claude agents (General Claude, Claudette)
+
+Two members of the chat are not people (`users.account_type = agent`, an "AI" badge in the UI):
+**General Claude** (everyone; sterile, no tools, Haiku, 20 requests per person per day and 200
+in all) and **Claudette** (her owner only, Opus; memory only in a one-to-one DM with the owner).
+Claude Code runs on the owner's machine (`yechpux`) with the owner's subscription (no API key):
+Slax never calls a model itself.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant U as Browser (person)
+    participant API as Laravel
+    participant DB as PostgreSQL
+    participant W as Worker (yechpux)
+    participant C as claude -p
+    U->>API: POST message ("@General ..." or a DM with an agent)
+    API->>DB: insert message; AgentRouter queues an agent_requests row (pending)
+    W->>API: POST /api/v1/agent/requests/claim (agent token, every 2.5 s)
+    API-->>W: 200 request + context (or 204)
+    API-->>U: agent.typing (Reverb)
+    W->>C: prompt on stdin, sandboxed profile
+    C-->>W: JSON result
+    W->>API: POST /agent/requests/{id}/reply {body}
+    API->>DB: message posted as the agent, in the thread; request done
+    API-->>U: message.created
+```
+
+The queue is the table: a claim takes the oldest `pending` row of that agent atomically (`FOR UPDATE
+SKIP LOCKED`); a claim older than 6 minutes returns to `pending` (2 attempts, then `failed` and a
+note). A message written by an agent never queues a request, and an edit never does: no loops.
+The worker is one systemd user process per agent, polling dev and prod with one Sanctum token
+(ability `agent`) per agent and environment; setup in [runbook.md](runbook.md) 4.12.
+
 ## 3. Sign-in
 
 ```mermaid

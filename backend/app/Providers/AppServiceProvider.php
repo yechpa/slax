@@ -87,6 +87,8 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('push-test', fn (Request $request) => Limit::perMinute(3)->by('user:'.$request->user()->id));
         // Task and list writes: a person ticking through a list stays well under one a second.
         RateLimiter::for('tasks', fn (Request $request) => Limit::perMinute(60)->by('user:'.$request->user()->id));
+        // A worker polls every 2.5 s when idle (24 a minute), plus its replies.
+        RateLimiter::for('agent', fn (Request $request) => Limit::perMinute(120)->by('agent:'.$request->user()->id));
         RateLimiter::for('admin-writes', fn (Request $request) => Limit::perMinute(30)->by('user:'.$request->user()->id));
 
         // Administrators are the ADMIN_EMAILS accounts (set at each sign-in); a banned one is not.

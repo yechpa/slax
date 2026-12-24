@@ -1,0 +1,26 @@
+# Copy to ~/.slax-agents/<slug>/worker.toml on yechpux (slug: general or claudette).
+# Secrets are never in this file: it names files (mode 600) that hold them.
+
+# "general" (sterile, no tools, Haiku) or "claudette" (memory for the owner's DM, Opus).
+profile = "claudette"
+
+# Claude Code binary, and the subscription token written by `claude setup-token` (no API key).
+claude_bin = "claude"
+oauth_token_file = "~/.slax-agents/oauth.token"
+
+# Both workers read and write this file: when one hits the usage limit, both pause.
+pause_file = "~/.slax-agents/pause-until"
+
+# The worker's own folder. Claudette's memory copy is <home>/claude-home (Syncthing, see stignore).
+home = "~/.slax-agents/claudette"
+
+# One entry per Slax environment; token_file holds the token of this agent in that environment.
+[[environments]]
+name = "dev"
+base_url = "https://dev.slax.yechpa.com"
+token_file = "~/.slax-agents/claudette/dev.token"
+
+[[environments]]
+name = "prod"
+base_url = "https://slax.yechpa.com"
+token_file = "~/.slax-agents/claudette/prod.token"

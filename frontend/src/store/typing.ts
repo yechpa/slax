@@ -5,17 +5,23 @@
  *   user types (Reverb does not rate-limit whispers, so the client must), and one
  *   `{typing: false}` when the message is sent or the field left, if others may still be
  *   showing it.
+ * - Agents (General Claude, Claudette) cannot whisper: the server sends `agent.typing` when
+ *   it claims their request (true) and when it replies or fails (false). It is shown like a
+ *   whisper, but lasts until `false`, their message, or 6 minutes (the stale-claim limit), so a
+ *   crashed worker never leaves "typing" stuck.
  * - Incoming: Reverb relays a whisper to the other subscribers only, tagged with the
  *   sender's `user_id` from their signed subscription (a client cannot pretend to be
  *   someone else). Each sender shows for 5 s after their last whisper, per place (the
  *   channel, or a thread). Never me; in a conversation, only its members.
  */
 import { computed, signal, type ReadonlySignal } from '@preact/signals'
-import type { TypingWhisper } from '../api/types.ts'
+import type { AgentTypingEvent, TypingWhisper } from '../api/types.ts'
 import type { EventMeta } from '../realtime/echo.ts'
 
 export const TYPING_THROTTLE_MS = 3000
 export const TYPING_EXPIRY_MS = 5000
+/** An agent's "typing" is sent once, at claim, and a reply takes minutes: it lasts as long as the server's stale-claim limit. */
+export const AGENT_TYPING_EXPIRY_MS = 6 * 60 * 1000
 
 interface Deps {
   whisper: (channelId: number, data: TypingWhisper) => void
@@ -55,12 +61,25 @@ export function createTyping({ whisper, meId, membersOf }: Deps) {
   function received(channelId: number, data: unknown, meta?: EventMeta): void {
     const userId = Number(meta?.user_id)
     if (!Number.isSafeInteger(userId) || userId <= 0 || userId === meId()) return
+    show(channelId, userId, data, TYPING_EXPIRY_MS)
+  }
+
+  /** The server's `agent.typing`: the sender is in the payload, not tagged by Reverb. */
+  function receivedAgent(channelId: number, data: unknown): void {
+    const event = data as Partial<AgentTypingEvent> | null
+    if (typeof event !== 'object' || event === null) return
+    const userId = event.user_id
+    if (typeof userId !== 'number' || !Number.isSafeInteger(userId) || userId <= 0 || userId === meId()) return
+    show(channelId, userId, event, AGENT_TYPING_EXPIRY_MS)
+  }
+
+  function show(channelId: number, userId: number, data: unknown, ttl: number): void {
     const members = membersOf(channelId)
     if (members && !members.includes(userId)) return
     const whispered = data as Partial<TypingWhisper> | null
     if (typeof whispered !== 'object' || whispered === null || typeof whispered.typing !== 'boolean') return
     const parentId = typeof whispered.parent_id === 'number' ? whispered.parent_id : null
-    set(place(channelId, parentId), userId, whispered.typing ? Date.now() + TYPING_EXPIRY_MS : null)
+    set(place(channelId, parentId), userId, whispered.typing ? Date.now() + ttl : null)
   }
 
   /** Their message arrived: they are done typing there. */
@@ -119,5 +138,5 @@ export function createTyping({ whisper, meId, membersOf }: Deps) {
     active.value = new Map()
   }
 
-  return { typed, stopped, received, noteMessage, typers, stop }
+  return { typed, stopped, received, receivedAgent, noteMessage, typers, stop }
 }

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AdminController;
+use App\Http\Controllers\AgentRequestController;
 use App\Http\Controllers\ChannelController;
 use App\Http\Controllers\DirectChannelController;
 use App\Http\Controllers\FileController;
@@ -21,7 +22,14 @@ Route::prefix('v1')->group(function () {
 
     Route::post('/auth/google/start', [GoogleAuthController::class, 'start'])->middleware('throttle:auth-start');
 
-    Route::middleware(['auth:sanctum', 'not-banned'])->group(function () {
+    // The agents' workers (an agent's Sanctum token with the `agent` ability), not people.
+    Route::prefix('agent')->middleware(['auth:sanctum', 'not-banned', 'agent', 'throttle:agent'])->group(function () {
+        Route::post('/requests/claim', [AgentRequestController::class, 'claim']);
+        Route::post('/requests/{id}/reply', [AgentRequestController::class, 'reply'])->whereNumber('id');
+        Route::post('/requests/{id}/fail', [AgentRequestController::class, 'fail'])->whereNumber('id');
+    });
+
+    Route::middleware(['auth:sanctum', 'not-banned', 'person'])->group(function () {
         Route::post('/auth/logout', [GoogleAuthController::class, 'logout']);
         Route::get('/me', [MeController::class, 'show']);
         Route::patch('/me', [MeController::class, 'update']);
@@ -88,6 +96,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/users', [AdminController::class, 'users']);
             Route::get('/users/banned', [AdminController::class, 'bannedUsers']);
             Route::get('/channels', [AdminController::class, 'channels']);
+            Route::get('/agents', [AdminController::class, 'agents']);
 
             Route::middleware('throttle:admin-writes')->group(function () {
                 Route::post('/users/{id}/ban', [AdminController::class, 'ban'])->whereNumber('id');
@@ -95,6 +104,7 @@ Route::prefix('v1')->group(function () {
                 Route::delete('/messages/{id}', [AdminController::class, 'destroyMessage'])->whereNumber('id');
                 Route::delete('/files/{id}', [AdminController::class, 'destroyFile'])->whereNumber('id');
                 Route::post('/channels/{id}/lock', [AdminController::class, 'lock'])->whereNumber('id');
+                Route::post('/agents/{slug}/enabled', [AdminController::class, 'agentEnabled']);
             });
         });
     });

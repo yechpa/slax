@@ -81,4 +81,15 @@ return [
         'reset_timezone' => 'Asia/Jerusalem',
     ],
 
+    /*
+    | The Claude agents (slax:agents:install). Claudette answers the user with this e-mail only.
+    | General Claude's daily limits count per person and in all (day = Asia/Jerusalem); the owner
+    | is counted but never refused.
+    */
+    'agents' => [
+        'claudette_owner_email' => env('SLAX_CLAUDETTE_OWNER_EMAIL') ?: null,
+        'general_daily_per_person' => 20,
+        'general_daily_total' => 200,
+    ],
+
 ];

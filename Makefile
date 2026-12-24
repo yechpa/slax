@@ -10,6 +10,8 @@ DC  := docker compose --progress quiet
 RUN := $(DC) run --rm -T
 # The scanner's tooling image is rebuilt when its pinned requirements change (cached otherwise).
 PYRUN := $(RUN) --build --quiet-build python-tools
+# The agent worker (services/agent-worker) is checked with the same tooling image, its own folder mounted over /app.
+WORKERRUN := $(RUN) --build --quiet-build -v $(CURDIR)/services/agent-worker:/app python-tools
 
 .DEFAULT_GOAL := help
 .PHONY: help env deps up down logs ps migrate shell test test-reverb lint fmt screenshots icons e2e load load-smoke chart-lint images web-check backup-test monitor-test external-probe-test proxy-test aws-test edge-guard-test lan-guard-test
@@ -63,6 +65,7 @@ test: env deps ## Run Pest, Vitest and pytest
 	echo '==> Pest (backend)'; $(RUN) app vendor/bin/pest
 	echo '==> Vitest (frontend)'; $(RUN) --no-deps frontend npm test --silent
 	echo '==> pytest (scanner)'; $(PYRUN) pytest -q
+	echo '==> pytest (agent worker)'; $(WORKERRUN) pytest -q
 
 test-reverb: env deps ## Run the end-to-end WebSocket tests against the dev Reverb server
 	$(DC) up -d --wait postgres redis
@@ -76,11 +79,14 @@ lint: env deps ## Run Pint, ESLint and Ruff (checks only)
 	echo '==> Pint (backend)'; $(RUN) --no-deps app vendor/bin/pint --test
 	echo '==> ESLint (frontend)'; $(RUN) --no-deps frontend npm run lint --silent
 	echo '==> Ruff (scanner)'; $(PYRUN) ruff check . && $(PYRUN) ruff format --check .
+	echo '==> Ruff (agent worker)'; $(WORKERRUN) ruff check . && $(WORKERRUN) ruff format --check .
 
 fmt: env deps ## Fix formatting with Pint and Ruff
 	$(RUN) --no-deps app vendor/bin/pint
 	$(PYRUN) ruff check --fix .
 	$(PYRUN) ruff format .
+	$(WORKERRUN) ruff check --fix .
+	$(WORKERRUN) ruff format .
 
 PLAYWRIGHT_IMAGE := mcr.microsoft.com/playwright:v1.64.1-noble
 
@@ -114,6 +120,11 @@ e2e: env deps ## Run the Playwright end-to-end suite and a load smoke on a fresh
 	$(DCE) run --rm -T minio-private; \
 	$(DCE) exec -T app php artisan migrate --force --no-interaction --quiet; \
 	$(DCE) exec -T app php artisan db:seed --class=DefaultWorkspaceSeeder --force --no-interaction --quiet; \
+	echo '==> Claude agents (their owner must exist first; the fake agent gets the token of General Claude)'; \
+	$(DCE) exec -T app php artisan tinker --execute="App\\Models\\User::query()->forceCreate(['google_sub' => 'e2e-claudette-owner', 'email' => config('slax.agents.claudette_owner_email'), 'name' => 'Claudette Owner']);" > /dev/null; \
+	$(DCE) exec -T app php artisan slax:agents:install --no-interaction > /dev/null; \
+	E2E_AGENT_TOKEN_GENERAL="$$($(DCE) exec -T app php artisan slax:agents:token general --no-interaction | tail -n 1)"; \
+	export E2E_AGENT_TOKEN_GENERAL; \
 	echo '==> Playwright'; \
 	mkdir -p docs/design/e2e build/load; \
 	$(DCE) run --rm -T playwright; \

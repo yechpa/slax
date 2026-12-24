@@ -6,7 +6,7 @@
  *  - Status: each service ok or degraded, with its probe's time;
  *  - Audit: the audit log, newest first, a page at a time;
  *  - Moderation: ban someone picked from the people directory (confirmed first), lift a
- *    ban, lock or unlock a channel. Deleting a message or a file as a moderator is in the
+ *    ban, lock or unlock a channel, switch a Claude agent on or off (with today's counts). Deleting a message or a file as a moderator is in the
  *    message's own menu;
  *  - Accounts: who signs in, most recently seen first; a relative is made a member (their
  *    content survives the nightly demo reset) or a demo account again, confirmed first.
@@ -18,7 +18,7 @@ import type { Ref } from 'preact'
 import { useEffect, useId, useRef, useState } from 'preact/hooks'
 import { isApiError } from '../api/client.ts'
 import { api } from '../api/endpoints.ts'
-import type { AdminAccount, AdminChannel, AdminStatus, AuditPage, ModeratedUser, UserSummary } from '../api/types.ts'
+import type { AdminAccount, AdminAgent, AdminChannel, AdminStatus, AuditPage, ModeratedUser, UserSummary } from '../api/types.ts'
 import { formatDay, formatTime } from '../i18n/format.ts'
 import { t } from '../i18n/index.ts'
 import { useLocale } from '../i18n/useLocale.ts'
@@ -293,6 +293,7 @@ function ModerationPanel() {
     <>
       <BanSection />
       <LockSection />
+      <AgentsSection />
       <p class="admin__note">{t('admin.moderation.messagesHint')}</p>
     </>
   )
@@ -465,6 +466,63 @@ function LockSection() {
             </span>
             <Button variant="secondary" size="sm" onClick={() => void toggle(channel)} disabled={busy === channel.id}>
               {t(channel.locked ? 'admin.lock.unlock' : 'admin.lock.lock')}
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+/** The Claude agents: on or off, and what was asked of each today. */
+function AgentsSection() {
+  useLocale()
+  const [busy, setBusy] = useState<string | null>(null)
+  const [error, setError] = useState<unknown>(null)
+  const [loaded, reload] = useLoad<AdminAgent[]>((signal) => api.admin.agents(signal), [])
+  const [list, setList] = useState<AdminAgent[]>([])
+
+  useEffect(() => {
+    if (loaded.status === 'ready') setList(loaded.data)
+  }, [loaded])
+
+  const toggle = async (agent: AdminAgent) => {
+    setBusy(agent.slug)
+    setError(null)
+    try {
+      const result = await api.admin.setAgentEnabled(agent.slug, !agent.enabled)
+      setList((current) => current.map((a) => (a.slug === result.slug ? result : a)))
+      showToast({ tone: 'success', text: t(result.enabled ? 'admin.agents.turnedOn' : 'admin.agents.turnedOff', { name: result.name }), key: 'admin-agent' })
+    } catch (failure) {
+      if (!isApiError(failure, 'rate_limited')) setError(failure)
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  return (
+    <section class="admin__section" aria-labelledby="admin-agents-title">
+      <h3 class="admin__heading" id="admin-agents-title">
+        {t('admin.agents.title')}
+      </h3>
+      <p class="admin__note">{t('admin.agents.hint')}</p>
+      {error !== null && (
+        <p class="admin__error" role="alert">
+          {adminError(error)}
+        </p>
+      )}
+      {loaded.status === 'loading' && <p class="admin__note" aria-busy="true">{t('admin.loading')}</p>}
+      {loaded.status === 'error' && <Failure error={loaded.error} onRetry={reload} />}
+      <ul class="admin-list">
+        {list.map((agent) => (
+          <li key={agent.slug} class="admin-list__row">
+            <bdi class="admin-list__name">{agent.name}</bdi>
+            <span class={agent.enabled ? 'admin__badge admin__badge--member' : 'admin__badge admin__badge--locked'}>
+              {t(agent.enabled ? 'admin.agents.on' : 'admin.agents.off')}
+            </span>
+            <span class="admin__muted">{t('admin.agents.today', agent.today)}</span>
+            <Button variant="secondary" size="sm" onClick={() => void toggle(agent)} disabled={busy === agent.slug}>
+              {t(agent.enabled ? 'admin.agents.turnOff' : 'admin.agents.turnOn')}
             </Button>
           </li>
         ))}
