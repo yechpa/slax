@@ -161,9 +161,10 @@ with the laptop. Rejected: on the laptop (no sync, but answers only when the lap
     conversation.
 - **Claudette profile**:
   - Model Opus; timeout 5 min.
-  - **In a DM with the owner** (`memory_allowed`): `CLAUDE_CONFIG_DIR` holds the synced copy
-    of the owner's memory and global `CLAUDE.md`. Tools: read-only (Read, Glob, Grep) on that
-    copy; Write/Edit **only** in her own memory folder (`projects/-claudette/memory/`),
+  - **In a DM with the owner** (`memory_allowed`): the synced copy of the owner's memory and
+    global `CLAUDE.md` lives in `<home>/claude-home`. Config dir and working directory are
+    throwaway temp dirs, never that copy (Claude Code reads its working directory without a
+    rule). Tools: read-only (Read, Glob, Grep) on `CLAUDE.md` and `projects/*/memory/**` only; Write/Edit **only** in her own memory folder (`projects/-claudette/memory/`),
     enforced by permission rules (allow that path, deny everything else, no Bash, no web).
     System prompt tells her the memory layout and to save what the owner asks her to remember
     or what clearly matters, following the same memory file format.

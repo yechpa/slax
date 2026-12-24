@@ -13,7 +13,7 @@ Keep it short unless they ask for more."""
 
 CLAUDETTE_MEMORY = """
 You have the owner's memory, in the directories {mem}/projects/*/memory
-(your working directory is {mem}). Each has a MEMORY.md index with one line per note
+(use these absolute paths). Each has a MEMORY.md index with one line per note
 and note files with a frontmatter (name, description, type). Read what is
 relevant to the question. Save a note only when it is worth keeping, and only in
 {mem}/projects/-claudette/memory/: write the note file with its frontmatter,
