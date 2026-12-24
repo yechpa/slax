@@ -6,7 +6,7 @@
 // Order matters. Syncthing applies the FIRST matching line, and a pattern also covers
 // everything below it (pattern and pattern/**). So every ignore that must win comes before
 // the include that could shadow it, and the broad includes (!/projects) come last:
-//   1. scratch-workspace projects: ignored whole, memory included;
+//   1. scratch-workspace and /tmp projects (throwaway sessions): ignored whole, memory included;
 //   2. projects/<name>/memory (and below): kept;
 //   3. anything else inside a project folder (transcripts, settings...): ignored;
 //   4. files directly in projects/ (names with a dot; project folders have none): ignored;
@@ -15,6 +15,7 @@
 // Residual: a file without a dot directly in projects/ would pass (patterns cannot tell a
 // file from a folder); Claude Code writes none. The runbook's verification step checks it.
 /projects/-home-yechpa--config-Claude-scratch-*
+/projects/-tmp-*
 !/projects/*/memory
 /projects/*/*
 /projects/*.*
