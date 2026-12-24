@@ -1,5 +1,7 @@
 """The system prompt and the user prompt of a request."""
 
+from pathlib import Path
+
 GENERAL_SYSTEM = """You are General Claude, an AI member of a Slax team chat.
 Answer in the language of the person who asked.
 Keep it short, about 150 words, unless they ask for more.
@@ -29,7 +31,7 @@ def build(request: dict, profile: str, memory_dir: str = "") -> tuple[str, str]:
     if profile == "claudette":
         system = CLAUDETTE_SYSTEM
         if request.get("memory_allowed"):
-            system += CLAUDETTE_MEMORY.format(mem=memory_dir)
+            system += CLAUDETTE_MEMORY.format(mem=memory_dir) + _memory_files(memory_dir)
         else:
             system += CLAUDETTE_NO_MEMORY
     else:
@@ -48,6 +50,20 @@ def build(request: dict, profile: str, memory_dir: str = "") -> tuple[str, str]:
     lines += [_line(item) for item in request.get("context", [])] or ["(none)"]
     lines += ["", "Message to answer:", _line(request["message"])]
     return system, "\n".join(lines)
+
+
+def _memory_files(memory_dir: str) -> str:
+    """The files to start from. Glob and Grep cannot list the memory folders (only the Read
+    rules open them), so the prompt names every file that exists."""
+    mem = Path(memory_dir)
+    files = [mem / "CLAUDE.md"] if (mem / "CLAUDE.md").is_file() else []
+    files += sorted(mem.glob("projects/*/memory/MEMORY.md"))
+    if not files:
+        return "\nThere is no memory index yet."
+    return (
+        "\nStart by reading these files (you cannot list folders; read them by path):\n"
+        + "\n".join(f"- {f}" for f in files)
+    )
 
 
 def _line(item: dict) -> str:
