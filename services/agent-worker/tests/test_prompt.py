@@ -43,3 +43,22 @@ def test_memory_prompt_names_the_real_absolute_path():
 
 def test_general_prompt_asks_for_an_opinion_when_requested():
     assert "give your opinion when asked" in prompt.GENERAL_SYSTEM.lower()
+
+
+def test_memory_prompt_lists_the_index_files_that_exist(tmp_path):
+    # Glob and Grep cannot list the memory folders (only Read rules open them), so the
+    # prompt names every index file to read.
+    mem = tmp_path / "claude-home"
+    (mem / "projects" / "-home-x-slax" / "memory").mkdir(parents=True)
+    (mem / "projects" / "-home-x-slax" / "memory" / "MEMORY.md").write_text("- a")
+    (mem / "projects" / "no-index" / "memory").mkdir(parents=True)
+    (mem / "CLAUDE.md").write_text("rules")
+    system, _ = prompt.build(request(memory_allowed=True), "claudette", str(mem))
+    assert f"{mem}/projects/-home-x-slax/memory/MEMORY.md" in system
+    assert f"{mem}/CLAUDE.md" in system
+    assert "no-index" not in system
+
+
+def test_memory_prompt_says_when_there_is_no_memory_yet(tmp_path):
+    system, _ = prompt.build(request(memory_allowed=True), "claudette", str(tmp_path / "none"))
+    assert "no memory index yet" in system.lower()
