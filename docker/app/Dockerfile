@@ -32,7 +32,7 @@ FROM ${EXTENSION_INSTALLER_IMAGE} AS extension-installer
 # wait for the kill).
 FROM ${PHP_IMAGE} AS php
 RUN --mount=type=bind,from=extension-installer,source=/usr/bin/install-php-extensions,target=/usr/local/bin/install-php-extensions \
-    install-php-extensions pdo_pgsql redis pcntl bcmath intl zip opcache \
+    install-php-extensions pdo_pgsql redis-6.3.0 pcntl bcmath intl zip opcache \
     && apk upgrade --no-cache \
     && apk add --no-cache fcgi tini \
     && rm -rf /tmp/* /var/cache/apk/*
