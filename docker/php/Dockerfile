@@ -3,7 +3,7 @@
 FROM php:8.4-fpm-alpine
 
 COPY --from=ghcr.io/mlocati/php-extension-installer:2 /usr/bin/install-php-extensions /usr/local/bin/
-RUN install-php-extensions pdo_pgsql redis pcntl bcmath intl zip opcache \
+RUN install-php-extensions pdo_pgsql redis-6.3.0 pcntl bcmath intl zip opcache \
     && apk add --no-cache git unzip
 
 COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
