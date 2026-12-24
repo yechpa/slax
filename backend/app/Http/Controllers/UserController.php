@@ -59,11 +59,34 @@ class UserController extends Controller
             ->limit((int) ($data['limit'] ?? self::MAX_RESULTS))
             ->get(['id', 'name', 'avatar_url', 'account_type']);
 
-        return response()->json($users->map(fn (User $user) => [
+        return response()->json($users->map(fn (User $user) => self::summary($user)));
+    }
+
+    /**
+     * GET /agents: the agents the caller may mention, switched off or not (one that is off
+     * says so), by name. For the mention menu of a public channel, where an agent becomes a
+     * member at its first mention and so is not yet among the members.
+     */
+    public function agents(Request $request): JsonResponse
+    {
+        $agents = User::query()
+            ->whereIn('id', Agent::query()->select('user_id'))
+            ->whereKeyNot(Agent::userIdsHiddenFrom($request->user()))
+            ->orderByRaw('lower(name)')
+            ->orderBy('id')
+            ->get(['id', 'name', 'avatar_url', 'account_type']);
+
+        return response()->json($agents->map(fn (User $user) => self::summary($user)));
+    }
+
+    /** @return array{id: int, name: string, avatar_url: string|null, is_agent: bool} */
+    private static function summary(User $user): array
+    {
+        return [
             'id' => $user->id,
             'name' => $user->name,
             'avatar_url' => $user->avatar_url,
             'is_agent' => $user->isAgent(),
-        ]));
+        ];
     }
 }
