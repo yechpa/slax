@@ -192,6 +192,40 @@ describe('the @mention menu', () => {
     expect(posts()).toHaveLength(1)
   })
 
+  it('offers the agents I may mention in a public channel, members or not yet, once each, with their AI badge', async () => {
+    const general = { id: 50, name: 'General Claude', avatar_url: null, is_agent: true }
+    await open('/c/7', {
+      'GET /api/v1/channels/7/members': () => ({ body: [...MEMBERS, { ...member(51, 'Claudette'), is_agent: true }] }),
+      'GET /api/v1/agents': () => ({ body: [{ id: 51, name: 'Claudette', avatar_url: null, is_agent: true }, general] }),
+    } as never)
+    await type('@')
+    expect(optionNames()).toEqual(['Claudette', 'Dana Cohen', 'Dana Levi', 'General Claude', 'Yossi Mizrahi'])
+    const badged = options().filter((o) => o.querySelector('.agent-badge')).map((o) => plain(o.querySelector('.mention-menu__name')?.textContent))
+    expect(badged).toEqual(['Claudette', 'General Claude'])
+    await type('@gen')
+    expect(options().map((o) => plain(o.querySelector('.mention-menu__handle')?.textContent))).toEqual(['@General'])
+  })
+
+  it('keeps the members when the agents cannot be had', async () => {
+    await open('/c/7', { 'GET /api/v1/agents': () => ({ status: 500, body: { error: 'server_error' } }) } as never)
+    await type('@')
+    expect(optionNames()).toEqual(['Dana Cohen', 'Dana Levi', 'Yossi Mizrahi'])
+  })
+
+  it('offers no agent that is not a member in a private channel (a mention there does nothing)', async () => {
+    app = await mountApp(
+      {
+        ...routes(),
+        'GET /api/v1/channels': () => ({ body: [channel(7, { name: 'secret', kind: 'private' })] }),
+        'GET /api/v1/agents': () => ({ body: [{ id: 50, name: 'General Claude', avatar_url: null, is_agent: true }] }),
+      },
+      '/c/7',
+    )
+    await type('@')
+    expect(optionNames()).toEqual(['Dana Cohen', 'Dana Levi', 'Yossi Mizrahi'])
+    expect(app.server.calls.some((c) => c.path === '/api/v1/agents')).toBe(false)
+  })
+
   it('takes the participants of a conversation from the conversation, without asking', async () => {
     const dm = channel(9, {
       kind: 'group_dm',

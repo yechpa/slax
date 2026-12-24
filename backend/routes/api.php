@@ -44,6 +44,7 @@ Route::prefix('v1')->group(function () {
         Route::post('/push/test', [PushSubscriptionController::class, 'test'])->middleware('throttle:push-test');
 
         Route::get('/users', [UserController::class, 'index'])->middleware('throttle:user-search');
+        Route::get('/agents', [UserController::class, 'agents']);
 
         Route::get('/channels', [ChannelController::class, 'index']);
         Route::post('/channels', [ChannelController::class, 'store']);

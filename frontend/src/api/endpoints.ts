@@ -50,6 +50,8 @@ export const api = {
   removeMember: (id: number, userId: number) => request<void>(apiPath(`/channels/${id}/members/${userId}`), { method: 'DELETE' }),
   /** 201 for a new conversation, 200 for the existing one with exactly these people. */
   openConversation: (userIds: number[]) => requestWithStatus<Channel>(apiPath('/dms'), { method: 'POST', body: { user_ids: userIds } }),
+  /** The agents I may mention (Claudette for her owner only), switched off or not. */
+  agents: (signal?: AbortSignal) => request<UserSummary[]>(apiPath('/agents'), { signal }),
   /** `notInChannel`: its members are left out (by the server, however many they are). */
   searchUsers: (q: string, signal?: AbortSignal, notInChannel?: number) =>
     request<UserSummary[]>(apiPath('/users'), { query: { q, not_in_channel: notInChannel }, signal }),

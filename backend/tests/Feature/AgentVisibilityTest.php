@@ -89,3 +89,26 @@ test('only the owner can add Claudette to a channel or group DM', function () {
         ->and($byId[$this->other->id]['is_agent'])->toBeFalse()
         ->and(json_encode($members))->not->toContain('agents.slax.invalid');
 });
+
+test('agents lists the agents the caller may mention: General Claude for all, Claudette for her owner', function () {
+    $names = fn (User $caller) => collect(asUser($caller)->getJson('/api/v1/agents')->assertOk()->json())->pluck('name')->all();
+
+    expect($names($this->other))->toBe(['General Claude'])
+        ->and($names($this->owner))->toBe(['Claudette', 'General Claude']);
+
+    $item = asUser($this->other)->getJson('/api/v1/agents')->json(0);
+    expect($item)->toHaveKeys(['id', 'name', 'avatar_url', 'is_agent'])
+        ->and($item['is_agent'])->toBeTrue()
+        ->and($item)->not->toHaveKey('email');
+});
+
+test('agents still lists a switched-off agent, which answers that it is off', function () {
+    Agent::bySlug(Agent::GENERAL)->update(['enabled' => false]);
+
+    expect(collect(asUser($this->other)->getJson('/api/v1/agents')->assertOk()->json())->pluck('name')->all())
+        ->toBe(['General Claude']);
+});
+
+test('agents needs a signed-in person', function () {
+    $this->getJson('/api/v1/agents')->assertUnauthorized();
+});

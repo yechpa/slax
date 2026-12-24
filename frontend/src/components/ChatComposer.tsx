@@ -40,6 +40,8 @@ const MEMBERS_FRESH_MS = 60_000
  * Who `@` can complete to in a composer: the place's members other than me (the server
  * leaves out the author, and banned accounts are not listed). A conversation carries its
  * members; a channel's are asked for, once a minute at most, when someone starts a mention.
+ * A public channel also offers the agents I may mention: one joins at its first mention
+ * there, so it is not a member yet. In a private channel an agent must be added first.
  */
 function useMentionSource(channel: Channel): MentionSource {
   const meId = me.value?.id ?? null
@@ -52,9 +54,12 @@ function useMentionSource(channel: Channel): MentionSource {
     if (room?.id === channel.id && Date.now() - room.at < MEMBERS_FRESH_MS) return
     const id = channel.id
     loading.current = id
-    api
-      .channelMembers(id)
-      .then((list) => {
+    // Without the agents, the members still make the menu.
+    const agents = channel.kind === 'public' ? api.agents().catch(() => [] as UserSummary[]) : Promise.resolve([] as UserSummary[])
+    Promise.all([api.channelMembers(id), agents])
+      .then(([members, mentionable]) => {
+        const ids = new Set(members.map((m) => m.id))
+        const list = [...members, ...mentionable.filter((a) => !ids.has(a.id))]
         rememberPeople(list)
         setRoom({ id, at: Date.now(), list })
       })

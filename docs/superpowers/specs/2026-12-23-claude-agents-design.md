@@ -93,6 +93,8 @@ with the laptop. Rejected: on the laptop (no sync, but answers only when the lap
   but the owner (she is hidden from the DM picker for them).
 - Agents are added to a public channel when first mentioned there. In a private channel they
   must be added like any member; a mention in a private channel they are not in does nothing.
+  The `@` menu of a public channel offers the agents the person may mention (`GET /agents`:
+  General Claude for everyone, Claudette for her owner only), members there or not yet.
 - **Limits reached** (General Claude): Slax itself replies with a short fixed message in the
   user's language ("You have used today's questions to General Claude; try again tomorrow"),
   at no Claude cost.
