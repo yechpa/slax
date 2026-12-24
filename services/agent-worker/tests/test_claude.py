@@ -79,8 +79,12 @@ def test_claudette_with_memory_may_write_only_her_folder(make_cfg, mode):
             "deny": ["Bash", "WebFetch", "WebSearch"],
         }
     }
-    assert seen["env"]["CLAUDE_CONFIG_DIR"] == mem
-    assert seen["cwd"] == mem
+    # Neither the config directory nor the working directory is the memory folder: files in
+    # the working directory are readable without a rule, so only the allow rules open memory.
+    assert not seen["env"]["CLAUDE_CONFIG_DIR"].startswith(mem)
+    assert not seen["cwd"].startswith(mem)
+    assert seen["cwd"] != seen["env"]["CLAUDE_CONFIG_DIR"]
+    assert not Path(seen["cwd"]).exists()  # removed after the run
     assert seen["env"]["has_api_key"] is False
 
 

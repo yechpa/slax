@@ -90,11 +90,11 @@ def run(profile: str, memory_allowed: bool, system: str, prompt: str, cfg: Confi
             "--max-turns",
             "8",
         ]
-        env["CLAUDE_CONFIG_DIR"] = str(mem)
-        return _execute(argv, prompt, env, str(mem), TIMEOUTS[profile])
-
-    argv += ["--tools", "", "--max-turns", "1"]
-    # A fresh, empty config directory and working directory for every run.
+    else:
+        argv += ["--tools", "", "--max-turns", "1"]
+    # A fresh, empty config directory and working directory for every run. Never the memory
+    # folder: Claude Code reads files under its working directory without a rule, which would
+    # open everything synced there; memory is reached only through the allow rules above.
     with tempfile.TemporaryDirectory() as config, tempfile.TemporaryDirectory() as cwd:
         env["CLAUDE_CONFIG_DIR"] = config
         return _execute(argv, prompt, env, cwd, TIMEOUTS[profile])
