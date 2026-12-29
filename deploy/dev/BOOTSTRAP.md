@@ -654,11 +654,10 @@ kubectl -n slax port-forward slax-minio-0 9001:9001   # MinIO console on http://
 ## 16. Weekly updates, reboot and health report
 
 Every **Saturday at 04:00** (Israel time), when nobody uses the server, `slax-dev-care.timer`
-installs the Ubuntu updates and **reboots the server, every week, needed or not**: each week
-proves that everything comes back by itself. About five minutes after the boot,
-`slax-dev-care-after-reboot.service` checks and sends one Telegram message
-(`[Dev] Server care done, everything works.`, or the list of what failed, with what was
-installed).
+installs the Ubuntu updates, new kernels included, and **reboots the server, every week, needed
+or not**: each week proves that everything comes back by itself. About five minutes after the
+boot, `slax-dev-care-after-reboot.service` checks and sends one Telegram message (`[Dev] Server
+care done, everything works.`, or the list of what failed, with what was installed).
 
 The checks:
 - the units in `CARE_UNITS` (default k3s, NetBird, the LAN guard, Caddy);

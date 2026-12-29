@@ -55,6 +55,8 @@ bad() { lines+=("❌ $1"); problems=$((problems + 1)); }
 # --- 1. Updates ----------------------------------------------------------------------------
 # "Upgradable" is read before and the installed versions after: the report names what really
 # changed. Configuration files you edited are kept (force-confold); no question is ever asked.
+# --with-new-pkgs: a new kernel is a new package, which a plain "upgrade" keeps back for ever.
+# Unlike "dist-upgrade", it never removes a package to get there.
 upgrade() {
     local before after changed
     export DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a
@@ -64,7 +66,7 @@ upgrade() {
     fi
     before=$(dpkg-query -W -f '${Package} ${Version}\n' | sort)
     if ! apt-get -y -qq -o Dpkg::Options::=--force-confold -o Dpkg::Options::=--force-confdef \
-        upgrade >/dev/null 2>&1; then
+        --with-new-pkgs upgrade >/dev/null 2>&1; then
         bad "apt upgrade failed: run it by hand to see why"
         return
     fi
